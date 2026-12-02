@@ -1,4 +1,4 @@
-# QNX Braille design
+# Braille Console design
 
 Version 0.1.0. One device file serves a console reader and apps that need to show short messages.
 

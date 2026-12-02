@@ -53,7 +53,7 @@ def font(name, size):
 def canvas_for(index):
     canvas = Image.new("RGB", SIZE, BACKGROUND)
     draw = ImageDraw.Draw(canvas)
-    draw.text((50, 40), "QNX BRAILLE", fill=MINT, font=font("Sans-Bold", 22))
+    draw.text((50, 40), "BRAILLE CONSOLE", fill=MINT, font=font("Sans-Bold", 22))
     draw.text((48, 73), TITLES[index], fill=TEXT, font=font("Sans-Bold", 48))
     draw.line((50, 970, 1870, 970), fill=EDGE, width=2)
     draw.text((960, 1020), CAPTIONS[index], fill=TEXT, font=font("Sans", 33), anchor="mm")

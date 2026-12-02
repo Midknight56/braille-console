@@ -27,7 +27,7 @@ CAPTIONS = (
 )
 STILLS = {"01-console": 5, "02-route": 18, "06-gate": 3}
 BANNED = re.compile(
-    r"baum|vario|brltty|qemu|simulated|test\s+rig|fake|virtual|sample|dummy|mock", re.I
+    r"qnx\s+braille|baum|vario|brltty|qemu|simulated|test\s+rig|fake|virtual|sample|dummy|mock", re.I
 )
 CONTROL = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]")
 

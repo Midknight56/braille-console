@@ -1,4 +1,4 @@
-# QNX Braille
+# Braille Console
 
 ## Judging criteria at a glance
 
@@ -12,7 +12,7 @@
 
 ## In short
 
-QNX Braille 0.1.0 adds a 40 cell braille display to QNX 8.0. Run `brlterm` to read a shell or use `brlsay` to show one line of text. Both use `/dev/brl0` and take turns owning the display.
+Braille Console 0.1.0 adds a 40 cell braille display to QNX 8.0. Run `brlterm` to read a shell or use `brlsay` to show one line of text. Both use `/dev/brl0` and take turns owning the display.
 
 ## Try it
 
