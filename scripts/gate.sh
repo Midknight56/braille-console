@@ -14,7 +14,8 @@ fi
 printf '%s\n' "$details" >&2
 printf '| T0 | Three raw cells read back on rig A | %s |\n' "$result"
 gate_todo() { printf '| %s | %s | RED |\n' "$1" "$2"; }
-gate_todo T1 'Baum packets and key decoding'
+if make -s -C tests/host t1 >&2; then t1=PASS; else t1=RED; fi
+printf '| T1 | Baum packets and key decoding | %s |\n' "$t1"
 gate_todo T2 'Raw writes and device identity'
 gate_todo T3 '200 text cases through the independent reader'
 gate_todo T4 'Key events and read notification'
