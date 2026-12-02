@@ -28,7 +28,9 @@ if bash tests/host/test_tables.sh >&2 &&
     t3=PASS
 fi
 printf '| T3 | 200 text cases through the independent reader | %s |\n' "$t3"
-gate_todo T4 'Key events and read notification'
+t4=RED
+if bash tests/target/t4_run.sh "$machine" >&2; then t4=PASS; fi
+printf '| T4 | Key events and read notification | %s |\n' "$t4"
 gate_todo T5 'Shell, long line and editor on the display'
 gate_device T6 'Two clients take turns owning the display' t6
 rig=RED
