@@ -1,0 +1,19 @@
+/usr/bin/ld: /tmp/ccB1wGBu.o: in function `requests':
+test_baum.c:(.text+0x116): undefined reference to `baum_encode_request'
+/usr/bin/ld: test_baum.c:(.text+0x1e4): undefined reference to `baum_encode_request'
+/usr/bin/ld: test_baum.c:(.text+0x2af): undefined reference to `baum_encode_request'
+/usr/bin/ld: test_baum.c:(.text+0x368): undefined reference to `baum_encode_request'
+/usr/bin/ld: test_baum.c:(.text+0x48e): undefined reference to `baum_encode_request'
+/usr/bin/ld: /tmp/ccB1wGBu.o:test_baum.c:(.text+0x4ee): more undefined references to `baum_encode_request' follow
+/usr/bin/ld: /tmp/ccB1wGBu.o: in function `feed':
+test_baum.c:(.text+0x7ae): undefined reference to `baum_decode_byte'
+/usr/bin/ld: /tmp/ccB1wGBu.o: in function `captured_keys':
+test_baum.c:(.text+0xeb4): undefined reference to `baum_decode_byte'
+/usr/bin/ld: test_baum.c:(.text+0xf2b): undefined reference to `baum_decode_keys'
+/usr/bin/ld: test_baum.c:(.text+0x102f): undefined reference to `baum_decode_keys'
+/usr/bin/ld: /tmp/ccB1wGBu.o: in function `changed_keys':
+test_baum.c:(.text+0x1113): undefined reference to `baum_decode_keys'
+/usr/bin/ld: test_baum.c:(.text+0x12b1): undefined reference to `baum_decode_keys'
+/usr/bin/ld: test_baum.c:(.text+0x1367): undefined reference to `baum_decode_keys'
+/usr/bin/ld: /tmp/ccB1wGBu.o:test_baum.c:(.text+0x1578): more undefined references to `baum_decode_keys' follow
+collect2: error: ld returned 1 exit status
