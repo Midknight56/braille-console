@@ -1,0 +1,7 @@
+make: Entering directory '/mnt/d/Projects/qnx-entries/_wt/qnx-braille-foundation/tests/host'
+mkdir -p ../../build/host
+gcc -I../../src/core -I../../include -std=c11 -Wall -Wextra -Werror test_foundation.c ../../src/core/baum.c -o ../../build/host/test_foundation
+../../build/host/test_foundation
+PASS display packet and doubled escape
+PASS short buffer stays intact
+make: Leaving directory '/mnt/d/Projects/qnx-entries/_wt/qnx-braille-foundation/tests/host'
