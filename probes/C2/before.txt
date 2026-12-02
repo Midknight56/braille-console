@@ -1,0 +1,1 @@
+FAIL: ./brlterm is missing or cannot run

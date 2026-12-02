@@ -1,0 +1,5 @@
+hello-pty
+boot  dev   home  opt  root  sys   tmp     var
+/dev/ttyp0
+rows=37 columns=91
+PASS: echo, ls, tty and terminal size
