@@ -6,7 +6,7 @@ import time
 
 for attempt in range(100):
     try:
-        display = socket.create_connection(("127.0.0.1", 35752), timeout=1)
+        display = socket.create_connection(("127.0.0.1", 31752), timeout=1)
         break
     except ConnectionRefusedError:
         time.sleep(0.1)

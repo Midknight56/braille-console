@@ -31,7 +31,7 @@ The driver, console reader, app library and text command are in `build/x86_64/`.
 
 ## Independent readout. Rig A
 
-Use BRLTTY with its virtual display driver. Use a QEMU build with BrlAPI support at `~/qemu-local/bin/qemu-system-x86_64`. Set `BRAILLE_QEMU` to its full path if it is elsewhere. Ports 2222, 4133 and 35754 must be free.
+Use BRLTTY with its virtual display driver. Use a QEMU build with BrlAPI support at `~/qemu-local/bin/qemu-system-x86_64`. Set `BRAILLE_QEMU` to its full path if it is elsewhere. Ports 2222, 4133 and 31754 must be free.
 
 Build the guest programs as above. Start the independent reader in one terminal and wait for `READY`.
 

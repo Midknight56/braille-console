@@ -68,10 +68,10 @@ for table in computer english; do
     fi
     rm -f -- "$work/ready" "$work/guest"
     brltty -n -q -e -f /dev/null -P "$work/pid" -W "$work" -b vr \
-        -d server:127.0.0.1:35756 -x no -s no -A host=:36,auth=none \
+        -d server:127.0.0.1:31756 -x no -s no -A host=:36,auth=none \
         >"$work/server" 2>&1 &
     server=$!
-    python3 -u tests/target/t3_reader.py "$machine" 35756 "$column" \
+    python3 -u tests/target/t3_reader.py "$machine" 31756 "$column" \
         "$work/guest" "$work/ready" &
     reader=$!
     for _ in {1..100}; do

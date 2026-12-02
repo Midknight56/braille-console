@@ -30,7 +30,7 @@ trap 'exit 130' INT TERM
 exec 8>"/tmp/brl-t0-$(id -u).lock"
 flock -n 8 || { echo "Rig A is in use"; exit 1; }
 brltty -n -q -e -f /dev/null -P "$work/pid" -W "$work" -b vr \
-    -d server:127.0.0.1:35752 -x no -s no -A host=:31,auth=none >"$work/server" 2>&1 &
+    -d server:127.0.0.1:31752 -x no -s no -A host=:31,auth=none >"$work/server" 2>&1 &
 server=$!
 python3 -u tests/target/t0_reader.py >"$work/display" &
 reader=$!
@@ -43,10 +43,15 @@ grep -qx READY "$work/display" && test -S /var/lib/BrlAPI/31 || { echo "Display 
 printf '#!/bin/bash\nexport BRLAPI_HOST=:31\nexec %q "$@"\n' "$qemu" >"$work/run"
 chmod 700 "$work/run"
 boot=1
-if ! qvm up "$machine" --braille --qemu "$work/run" >"$work/boot" 2>&1; then
-    tail -1 "$work/boot" >&2
-    exit 1
-fi
+for attempt in {0..15}; do
+    if qvm up "$machine" --braille --qemu "$work/run" >"$work/boot" 2>&1; then break; fi
+    if ((attempt == 15)) || ! grep -q 'limit reached' "$work/boot"; then
+        tail -1 "$work/boot" >&2
+        exit 1
+    fi
+    echo 'Guest pool is full. Waiting for a free slot.' >&2
+    sleep 120
+done
 echo "Fresh guest. Rig A has 40 cells."
 if [[ -x scripts/deploy.sh && -f build/x86_64/brl-baum ]]; then
     scripts/deploy.sh "$machine"

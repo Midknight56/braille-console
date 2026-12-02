@@ -41,7 +41,7 @@ qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude \
 qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude \
     tests/target/t6_focus.c -o "$work/brl-t6"
 
-port=35752
+port=31752
 api=31
 exec 8>"/tmp/brl-t0-$(id -u).lock"
 flock 8

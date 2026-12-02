@@ -87,7 +87,7 @@ def stop(_signum, _frame):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--display-port", type=int, default=35754)
+    parser.add_argument("--display-port", type=int, default=31754)
     parser.add_argument("--api-display", type=int, default=32)
     args = parser.parse_args()
     if not 1 <= args.display_port <= 65535 or not 0 <= args.api_display <= 61434:

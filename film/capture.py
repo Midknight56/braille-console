@@ -238,7 +238,7 @@ def read_row(work, build, name):
     launcher.chmod(0o700)
     log = work / "independent.txt"
     with logged(log, sys.executable, "-B", str(ROOT / "host/rig/virtual_display.py"),
-                "--display-port", "35759", "--api-display", "39") as reader:
+                "--display-port", "31759", "--api-display", "39") as reader:
         expect_line(log, r"^READY$", "Independent reader did not open", reader)
         with machine(name, "--braille", "--qemu", str(launcher)):
             guest = Guest(name, build)
