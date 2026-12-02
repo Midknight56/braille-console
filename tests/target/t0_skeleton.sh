@@ -55,8 +55,8 @@ fi
 qvm ssh "$machine" 'test -c /dev/brl0' || { echo "FAIL T0: /dev/brl0 is missing"; exit 1; }
 qvm ssh "$machine" "printf '\\001\\003\\011' > /dev/brl0"
 for i in {1..100}; do
-    if grep -Eq '^Visual "abc *"$' "$work/display" &&
-       grep -Eq '^Braille "1\|12\|14\|*"$' "$work/display"; then
+    if grep -Eq '^Visual "abc {37}"$' "$work/display" &&
+       grep -Eq '^Braille "1\|12\|14(\| ){37}"$' "$work/display"; then
         grep -E '^(Visual "abc|Braille "1\|12\|14)' "$work/display"
         echo 'PASS T0: three raw cells read back as abc'
         exit 0

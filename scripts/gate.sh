@@ -10,8 +10,8 @@ if details=$(tests/target/t0_skeleton.sh "$machine" 2>&1); then
     result=PASS
 else
     result=RED
-    printf '%s\n' "$details" >&2
 fi
+printf '%s\n' "$details" >&2
 printf '| T0 | Three raw cells read back on rig A | %s |\n' "$result"
 gate_todo() { printf '| %s | %s | RED |\n' "$1" "$2"; }
 gate_todo T1 'Baum packets and key decoding'
