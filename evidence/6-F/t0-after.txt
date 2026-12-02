@@ -1,0 +1,4 @@
+Fresh guest. Rig A has 40 cells.
+Visual "abc                                     "
+Braille "1|12|14| | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | "
+PASS T0: three raw cells read back as abc
