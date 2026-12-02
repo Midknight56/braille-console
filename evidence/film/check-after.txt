@@ -1,0 +1,20 @@
+Stopped test machine l3-sol-a-2.
+PASS Console sign in. Shell prompt and all 40 browser cells agree.
+PASS Listed files, read both ends of the log line, and edited at routed cell 7.
+PASS Independent reader and browser agree on all 40 cells.
+PASS App wrote Insert card. All 40 browser cells agree.
+PASS Link closed, came back, and carried the correct next row.
+Stopped test machine l3-sol-a-1.
+PASS All 9 gate rows came from the fresh run.
+PASS 01-console.mp4. 10.00 s. 1920 x 1080. 177164 bytes.
+PASS 02-route.mp4. 24.00 s. 1920 x 1080. 393043 bytes.
+PASS 03-reader.mp4. 12.00 s. 1920 x 1080. 189960 bytes.
+PASS 04-app.mp4. 12.00 s. 1920 x 1080. 184160 bytes.
+PASS 05-reconnect.mp4. 16.00 s. 1920 x 1080. 207266 bytes.
+PASS 06-gate.mp4. 9.00 s. 1920 x 1080. 179457 bytes.
+PASS 6 exact caption blocks match the clip boundaries.
+PASS 01-console.png at 5 s. 1920 x 1080. 249440 bytes.
+PASS 02-route.png at 18 s. 1920 x 1080. 254115 bytes.
+PASS 06-gate.png at 3 s. 1920 x 1080. 285046 bytes.
+PASS 42 frames at 2 s intervals. No blocked words found.
+PASS 6 silent clips and 3 stills. Total 83.00 s.
