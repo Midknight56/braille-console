@@ -26,7 +26,7 @@ else:
     if len(paragraphs) != len(criteria):
         errors.append("README needs one paragraph per criterion")
     for paragraph, name in zip(paragraphs, criteria):
-        if not paragraph.startswith(f"**{name}**") or not re.search(r"\]\([^)]+\)", paragraph):
+        if not paragraph.startswith((f"**{name}**", f"**{name}.**")) or not re.search(r"\]\([^)]+\)", paragraph):
             errors.append(f"README criterion needs its exact name and a proof link: {name}")
 
 slug = "give-a-qnx-device-a-braille-display"
