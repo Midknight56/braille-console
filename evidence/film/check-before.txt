@@ -1,1 +1,54 @@
-FAIL film: missing 01-console.mp4
+FFFF
+======================================================================
+FAIL: test_blocked_word_in_cast (test_check.SourceTests.test_blocked_word_in_cast)
+----------------------------------------------------------------------
+ValueError: missing 01-console.mp4
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-H2/film/test_check.py", line 45, in test_blocked_word_in_cast
+    with self.assertRaisesRegex(ValueError, r"01-console.*blocked word in asciicast"):
+AssertionError: "01-console.*blocked word in asciicast" does not match "missing 01-console.mp4"
+
+======================================================================
+FAIL: test_missing_browser_frames (test_check.SourceTests.test_missing_browser_frames)
+----------------------------------------------------------------------
+ValueError: missing 01-console.mp4
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-H2/film/test_check.py", line 50, in test_missing_browser_frames
+    with self.assertRaisesRegex(ValueError, r"01-console.*missing browser frames"):
+AssertionError: "01-console.*missing browser frames" does not match "missing 01-console.mp4"
+
+======================================================================
+FAIL: test_missing_cast (test_check.SourceTests.test_missing_cast)
+----------------------------------------------------------------------
+ValueError: missing 01-console.mp4
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-H2/film/test_check.py", line 40, in test_missing_cast
+    with self.assertRaisesRegex(ValueError, r"01-console.*missing asciicast"):
+AssertionError: "01-console.*missing asciicast" does not match "missing 01-console.mp4"
+
+======================================================================
+FAIL: test_missing_sidecar (test_check.SourceTests.test_missing_sidecar)
+----------------------------------------------------------------------
+ValueError: missing 01-console.mp4
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-H2/film/test_check.py", line 34, in test_missing_sidecar
+    with self.assertRaisesRegex(ValueError, r"01-console.*missing live source"):
+AssertionError: "01-console.*missing live source" does not match "missing 01-console.mp4"
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.013s
+
+FAILED (failures=4)
+FAIL film: 01-console: missing live source sidecar

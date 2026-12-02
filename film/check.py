@@ -4,6 +4,7 @@
 
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -26,8 +27,79 @@ CAPTIONS = (
 )
 STILLS = {"01-console": 5, "02-route": 18, "06-gate": 3}
 BANNED = re.compile(
-    r"baum|vario|brltty|qemu|simulated|test\s+rig|fake|virtual\s+display|sample", re.I
+    r"baum|vario|brltty|qemu|simulated|test\s+rig|fake|virtual|sample|dummy|mock", re.I
 )
+CONTROL = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]")
+
+
+def cast_data(path):
+    with path.open(encoding="utf-8") as cast:
+        header = json.loads(cast.readline())
+        if header.get("version") != 2 or any(
+            type(header.get(key)) is not int or header[key] <= 0 for key in ("width", "height")
+        ):
+            raise ValueError("invalid asciicast header")
+        events = []
+        previous = -1
+        for line in cast:
+            second, kind, data = json.loads(line)
+            if (not isinstance(second, (int, float)) or not math.isfinite(second) or
+                    second < max(0, previous) or kind != "o" or not isinstance(data, str)):
+                raise ValueError("invalid asciicast event")
+            previous = second
+            events.append((second, data))
+        return header, events
+
+
+def raw_path(output, name):
+    raw = (output / "raw").resolve()
+    path = (output / name).resolve()
+    if not path.is_relative_to(raw) or path == raw:
+        raise ValueError("live source must be inside raw")
+    return path
+
+
+def check_sources(output):
+    duration_ends = {}
+    for stem in CLIPS[:-1]:
+        sidecar = output / f"{stem}.source.json"
+        if not sidecar.is_file():
+            raise ValueError(f"{stem}: missing live source sidecar")
+        try:
+            source = json.loads(sidecar.read_text(encoding="utf-8"))
+            cast = raw_path(output, source["asciicast"])
+            if not cast.is_file():
+                raise ValueError("missing asciicast")
+            _, events = cast_data(cast)
+            if not events:
+                raise ValueError("asciicast has no terminal output")
+            text = "".join(data for _, data in events)
+            if BANNED.search(text) or BANNED.search(CONTROL.sub("", text)):
+                raise ValueError("blocked word in asciicast")
+            folder = raw_path(output, source["browser_frames"])
+            timeline = folder / "frames.json"
+            if not timeline.is_file():
+                raise ValueError("missing browser frames")
+            frames = json.loads(timeline.read_text(encoding="utf-8"))
+            start = source["start"]
+            if not isinstance(start, (float, int)) or not math.isfinite(start):
+                raise ValueError("invalid asciicast start time")
+            if len(frames) < 2 or frames[0][0] != 0:
+                raise ValueError("missing timed browser frames")
+            previous = -1
+            for second, filename in frames:
+                if (not isinstance(second, (float, int)) or not math.isfinite(second) or
+                        second <= previous or not re.fullmatch(r"\d+\.png", filename) or
+                        not (folder / filename).is_file()):
+                    raise ValueError("invalid timed browser frame")
+                previous = second
+            if not any(start <= second <= start + previous for second, _ in events):
+                raise ValueError("no terminal output during browser capture")
+            duration_ends[stem] = previous
+        except (KeyError, TypeError, AttributeError, OSError, ValueError) as error:
+            raise ValueError(f"{stem}: {error}") from error
+        print(f"PASS {stem}. Timed terminal and browser sources.")
+    return duration_ends
 
 
 def media(tool, *args):
@@ -95,10 +167,9 @@ def check_stills(output, clips, work):
 
 def check_words(output, clips, durations, work):
     if not shutil.which("tesseract"):
-        report = "SKIP Tesseract was unavailable. The word check did not run.\n"
+        report = "FAIL Tesseract was unavailable. The word check did not run.\n"
         (output / "word-check.txt").write_text(report, encoding="utf-8")
-        print(report.strip())
-        return
+        raise ValueError(report.strip())
     lines = []
     matches = []
     for (stem, clip), duration in zip(clips.items(), durations):
@@ -131,9 +202,10 @@ def check_words(output, clips, durations, work):
 
 
 def check(output):
+    sources = check_sources(output)
     clips = {stem: output / f"{stem}.mp4" for stem in CLIPS}
     durations = []
-    for file in clips.values():
+    for stem, file in clips.items():
         data = probe(file)
         if len(data["streams"]) != 1:
             raise ValueError(f"{file.name}: expected video only")
@@ -146,6 +218,8 @@ def check(output):
             raise ValueError(f"{file.name}: expected a positive whole number of seconds")
         if int(stream["nb_frames"]) != int(duration) * 30:
             raise ValueError(f"{file.name}: frame count does not match duration")
+        if stem in sources and abs(float(duration) - sources[stem]) > 0.35:
+            raise ValueError(f"{file.name}: browser source does not cover the clip")
         durations.append(duration)
         print(f"PASS {file.name}. {duration:.2f} s. 1920 x 1080. {file.stat().st_size} bytes.")
     if durations[0] != 10 or sum(durations) >= 180:

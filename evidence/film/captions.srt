@@ -3,21 +3,21 @@
 A QNX console, read by touch.
 
 2
-00:00:10,000 --> 00:00:34,000
+00:00:10,000 --> 00:00:32,000
 List files. Pan along a long line. Jump to a cell.
 
 3
-00:00:34,000 --> 00:00:46,000
+00:00:32,000 --> 00:00:40,000
 An independent reader shows the same text.
 
 4
-00:00:46,000 --> 00:00:58,000
+00:00:40,000 --> 00:00:48,000
 Any app can write braille with one call.
 
 5
-00:00:58,000 --> 00:01:14,000
+00:00:48,000 --> 00:01:01,000
 The link drops. The display comes back.
 
 6
-00:01:14,000 --> 00:01:23,000
+00:01:01,000 --> 00:01:10,000
 Every test passes on a fresh boot.

@@ -1,0 +1,13 @@
+{"version": 2, "width": 80, "height": 24, "timestamp": 1796249507, "env": {"SHELL": "/bin/sh", "TERM": "xterm"}}
+[0.159092, "o", "qnxuser@qnx> "]
+[1.021802, "o", "b"]
+[1.022097, "o", "rlsay 'Insert card"]
+[1.022313, "o", "'\r\r\n"]
+[1.031803, "o", "qnxuser@qnx> "]
+[8.435739, "o", "brl"]
+[8.435873, "o", "say 'link ready'\r\r\n"]
+[8.440681, "o", "qnxuser@qnx> "]
+[15.73533, "o", "b"]
+[15.735576, "o", "rlsay 'service ready'\r\r\n"]
+[15.741078, "o", "qnxuser@qnx> "]
+[20.766156, "o", "exit\r\r\n"]
