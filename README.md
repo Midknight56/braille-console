@@ -1,42 +1,9 @@
-﻿# QNX Braille
+# QNX Braille
 
-__ONE_LINE__
+Version 0.1.0. An application writes dot bytes to `/dev/brl0`. The driver sends a row of 40 cells to a serial braille display. The foundation test reads the row from BRLTTY's virtual display.
 
-## Judging criteria at a glance
+[Build and run](BUILD.md) · [Device design](DESIGN.md) · [Foundation tests](tests/target/t0_skeleton.sh) · [Work packages](docs/wp/)
 
-**Technological Implementation.** __PROOF__ (files: __FILES__)
+The console reader, text tables and key event service are planned. Physical hardware has not been tested.
 
-**Design.** __PROOF__
-
-**Potential Impact.** __PROOF__ (sources: __SOURCES__)
-
-**Innovation & AI Creativity.** __PROOF__
-
-## In short
-
-__WHO__ has __PROBLEM__. This project __WHAT__, on QNX 8.0. __KEY_NUMBER__.
-
-## Run it
-
-QNX SDP 8.0, the QNX 8.0 quick start image for QEMU (x86_64), the qcc toolchain. Full steps: [BUILD.md](BUILD.md).
-
-```bash
-source ~/qnx800/qnxsdp-env.sh
-./scripts/build.sh
-./scripts/run-qemu.sh /path/to/quickstart/output
-./scripts/gate.sh
-```
-
-## Check it
-
-| Claim | Where to look |
-| --- | --- |
-| __CLAIM__ | `__PATH__` |
-
-## Honest limits
-
-__LIMITS__
-
-## Licence
-
-__LICENCE__. See [LICENSE](LICENSE).
+Apache License 2.0. See [LICENSE](LICENSE).
