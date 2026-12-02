@@ -10,6 +10,8 @@ if (($#)); then echo "usage: scripts/build.sh [--host-only]" >&2; exit 2; fi
 mkdir -p build/x86_64
 qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude -Isrc/core \
     src/qnx/*.c src/core/baum.c src/core/tables.c -o build/x86_64/brl-baum
+qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude -Isrc/core \
+    src/brlterm/brlterm.c src/core/screen_model.c -o build/x86_64/brlterm
 qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude -Isrc/libbrl \
     -c src/libbrl/libbrl.c -o build/x86_64/libbrl.o
 ntox86_64-ar rcs build/x86_64/libbrl.a build/x86_64/libbrl.o

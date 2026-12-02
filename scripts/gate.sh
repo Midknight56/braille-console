@@ -31,7 +31,10 @@ printf '| T3 | 200 text cases through the independent reader | %s |\n' "$t3"
 t4=RED
 if bash tests/target/t4_run.sh "$machine" >&2; then t4=PASS; fi
 printf '| T4 | Key events and read notification | %s |\n' "$t4"
-gate_todo T5 'Shell, long line and editor on the display'
+t5=RED
+if bash tests/host/test_screen.sh >&2 &&
+    bash tests/target/t5_run.sh "$machine" --driver build/x86_64/brl-baum >&2; then t5=PASS; fi
+printf '| T5 | Shell, long line and editor on the display | %s |\n' "$t5"
 gate_device T6 'Two clients take turns owning the display' t6
 rig=RED
 if BRAILLE_BROWSER="${BRAILLE_BROWSER:-$HOME/.cache/qnx-browser/chrome-headless-shell-linux64/chrome-headless-shell}" bash host/tests/run.sh "$machine" >&2; then rig=PASS; fi
