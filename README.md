@@ -2,13 +2,13 @@
 
 ## Judging criteria at a glance
 
-**Technological Implementation**. A QNX resource manager receives text, sends one row of Baum cells over a serial port and delivers key events to the app that owns the display. [Driver](src/qnx/brl_resmgr.c) · [Key test](evidence/6-B/t4-after.txt)
+**Technological Implementation**. A QNX resource manager receives text, sends one row of 40 Baum cells over a serial port and delivers key events to the app that owns the display. 128 key events passed on a fresh boot. Check it: [Driver](src/qnx/brl_resmgr.c) · [Key test](evidence/6-B/t4-after.txt)
 
-**Design**. The console reader follows the cursor. It lets a reader review earlier rows, pan across a long line and use a routing key to place the cursor in an editor. [Console reader](src/brlterm/brlterm.c) · [Scripted session](evidence/6-D/t5-after.txt)
+**Design**. The console reader follows the cursor. It lets a reader review earlier rows, pan across a long line and use a routing key to place the cursor in an editor. One scripted session covers a file listing, a long line and a saved edit. Check it: [Console reader](src/brlterm/brlterm.c) · [Scripted session](evidence/6-D/t5-after.txt)
 
-**Potential Impact**. A device app can show a short prompt in braille through one C call. The same driver lets a blind engineer read shell output by touch on a compatible display. [App interface](src/libbrl/libbrl.h) · [Text test](evidence/6-B/t3-after.txt)
+**Potential Impact**. A device app can show a short prompt in braille through one C call. The same driver lets a blind engineer read shell output by touch on a compatible display. 200 text cases matched an independent reader. Check it: [App interface](src/libbrl/libbrl.h) · [Text test](evidence/6-B/t3-after.txt)
 
-**Innovation & AI Creativity**. One device file gives shell users and apps a shared braille display. A browser page shows the same dots and sends routing keys, so a judge can try both directions without display hardware. [Browser display](host/brl-view/display.js) · [Judge proof](evidence/6-G/judge-path.txt)
+**Innovation & AI Creativity**. One device file gives shell users and apps a shared braille display. A browser page shows the same dots and sends routing keys, so a judge can try both directions without display hardware. All 9 gate rows pass on fresh machines. Check it: [Browser display](host/brl-view/display.js) · [Judge proof](evidence/6-G/judge-path.txt) · [Gate](evidence/gate/gate-2026-12-02.md)
 
 ## In short
 
@@ -28,8 +28,8 @@ python3 evidence/6-G/judge-path.py
 - [Packet test](evidence/6-A/t1-after.txt) checks escape bytes and key reports. [Device test](evidence/6-B/t2-t6-round2.txt) checks raw cells and the order in which clients get the display.
 - [Text test](evidence/6-B/t3-after.txt) covers 200 cases per table. [Display tests](host/tests/evidence/6-E/rigs-after.txt) check 40 cells in each rig.
 - [Console test](evidence/6-D/t5-after.txt) shows a file listing, a long line and a saved edit made at a cell selected by a routing key.
-- T7, loss of connection, bad bytes and a silent display, is planned.
-  <!-- Lane lead: Replace the T7 line with the verified result and a link. -->
+- [Fault test](evidence/6-F/t7-after.txt) covers bad bytes, a silent display, removal during use and reconnection. The next row arrives with all 40 cells.
+- [Entry gate](evidence/gate/gate-2026-12-02.md) shows all 9 rows pass on fresh machines.
 
 ## Limits
 
