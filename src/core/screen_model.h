@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: Apache-2.0 */
 #ifndef BRL_SCREEN_MODEL_H
 #define BRL_SCREEN_MODEL_H
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 struct brl_screen;
@@ -15,4 +16,7 @@ void brl_screen_feed(struct brl_screen *screen, const uint8_t *bytes, size_t cou
  * Indices are zero based. An invalid row returns NULL. */
 const uint32_t *brl_screen_line(const struct brl_screen *screen, size_t row);
 void brl_screen_cursor(const struct brl_screen *screen, size_t *row, size_t *column);
+/* The application can select its arrow sequences and hide its cursor. */
+bool brl_screen_application_cursor(const struct brl_screen *screen);
+bool brl_screen_cursor_visible(const struct brl_screen *screen);
 #endif

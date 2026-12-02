@@ -1,0 +1,21 @@
+Device service revision ddefbfd72f87c5c8a69e8367c775ee9fa066efaa
+QNX_HOST=/home/qnx/qnx800/host/linux/x86_64
+QNX_TARGET=/home/qnx/qnx800/target/qnx
+MAKEFLAGS=-I/home/qnx/qnx800/target/qnx/usr/include
+Guest pool is full. Waiting for a free slot.
+PASS shell prompt: row 'brl> ', cursor 5, pan 0
+PASS after listing: row 'brl> ', cursor 5, pan 0
+PASS line up: row 'zebra.txt', cursor None, pan 0
+PASS line up again: row 'alpha.txt', cursor None, pan 0
+PASS line down: row 'zebra.txt', cursor None, pan 0
+PASS line down to prompt: row 'brl> ', cursor 5, pan 0
+PASS after long line: row 'brl> ', cursor 5, pan 0
+PASS long line start: row 'abcdefghijabcdefghijabcdefghijabcdefghij', cursor None, pan 0
+PASS pan right: row 'tail.of.long.line', cursor None, pan 40
+PASS pan left: row 'abcdefghijabcdefghijabcdefghijabcdefghij', cursor None, pan 0
+PASS back to prompt: row 'brl> ', cursor 5, pan 0
+PASS editor at start: row 'abcdefghij', cursor 0, pan 0
+PASS route to cell five: row 'abcdefghij', cursor 5, pan 0
+PASS route back to cell two: row 'abcdefghij', cursor 2, pan 0
+PASS after saving: row 'brl> ', cursor 5, pan 0
+PASS T5: found a file, read a long line, and saved an edit at the routed cell
