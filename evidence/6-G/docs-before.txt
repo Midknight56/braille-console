@@ -1,0 +1,2 @@
+FAIL README must open with Judging criteria at a glance
+FAIL Missing codelab: codelab/give-a-qnx-device-a-braille-display/give-a-qnx-device-a-braille-display.md

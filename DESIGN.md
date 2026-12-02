@@ -1,37 +1,50 @@
 # QNX Braille design
 
-A blind engineer needs to read a device console and move through its output. An application may also need to show its own message. Both use the same device file.
+Version 0.1.0. One device file serves a console reader and apps that need to show short messages.
 
-| Part | Role |
-| --- | --- |
-| `brlterm` | Runs a shell in a pseudo terminal. A screen model tracks rows and cursor position. Pan keys move the reading window. A routing key selects a cell. |
-| `brlsay` and `libbrl` | Give scripts and applications access to the display. |
-| `/dev/brl0` | Accepts text or dots. Returns key events. Device controls select mode, cursor and focus. |
-| `brl-baum` | Owns the serial port. One dispatch loop serves clients. The full service will also consume serial input and timer events. |
-| `src/core/` | Holds the portable packet, text table and screen interfaces. |
-| Rig A | QEMU decodes a Baum packet and sends cells to BRLTTY through BrlAPI. The test reads the virtual display independently. |
-| Rig B | Stock QEMU sends serial bytes to a local socket. The planned browser display will draw dots and send keys on that socket. |
+## Data path
 
-## Six design decisions
+1. An app opens `/dev/brl0` and takes focus. Focus is the right to change the cells and receive keys.
+2. The [resource manager](src/qnx/brl_resmgr.c) reads the write request. It turns text into dots or uses the raw cells supplied by the app. A short row clears the remaining cells.
+3. The [Baum encoder](src/core/baum.c) puts `1B 01` before the 40 cells. It doubles any `1B` in the cell data so the receiver can tell it apart from the start of a packet.
+4. The driver sends the packet on `/dev/ser2` by default. The [serial setup](src/qnx/serial.c) uses raw mode at 19,200 baud, with eight data bits, one stop bit and no parity.
+5. Key bytes return on the same line. The driver decodes them and wakes pending reads or read notifications for the client with focus. One dispatch loop handles client requests and serial input.
 
-1. Start with serial. The driver takes a character device with `-d`. The tested path is `/dev/ser2`. The console keeps the first port.
-2. Keep both rigs. Rig A supplies an independent reader. Rig B lets a judge use stock QEMU.
-3. Set the port to raw mode on open. Configure 19,200 baud, eight data bits, one stop bit and no parity. Each dot must reach the display as written.
-4. Use one process and one dispatch loop. One open client owns the cells at a time. Other focus requests wait in arrival order. Release or close promotes the next live requester. Closing a queued client removes it.
-5. Reserve a second transport for HID [Human Interface Device] braille page `0x41`. A future adapter would read report descriptors with `libhiddi`, map display cells and routing keys, and expose the same device interface. This is a design only. Hardware testing is open.
-6. Check wire values against two sources before coding. Each supported code in [baum.h](src/core/baum.h) cites QEMU and the BRLTTY Baum driver. Direction matters. Code `01` sends cells in one direction and reports the cell count in the other.
+Rig A sends the cells through the Baum device in QEMU to BRLTTY. It provides an independent readout of the dots. Rig B sends serial bytes through a local socket. The [browser display](host/brl-view/) draws the cells and sends key presses and releases. The rig needs no USB setup.
 
 ## Device contract
 
-[brl.h](include/brl.h) defines the byte layout. Only raw writes exist in the foundation. Each nonempty write of at most 40 dots replaces one row. Blank cells fill the unused tail. A zero length write does nothing. A longer write returns `EMSGSIZE`.
+[brl.h](include/brl.h) defines the interface.
 
-| Full service operation | Contract |
+| Operation | Result |
 | --- | --- |
-| `BRL_GET_SIZE`, `BRL_GET_IDENTITY` | Return columns and rows or a terminated device name. |
-| `BRL_SET_RAW` | Set the mode for this open client. Value 1 selects raw dots. Value 0 selects UTF8 text. The full service starts in text mode. |
-| `BRL_SET_CURSOR` | Focus owner sets a cell index, starting at zero. Use minus one to hide the cursor. |
-| `BRL_TAKE_FOCUS`, `BRL_RELEASE_FOCUS` | The first request wins. A waiting request on a blocking open completes on promotion. A nonblocking request returns `EAGAIN` when busy and does not join the queue. A repeated request by the owner succeeds. |
-| `write` | Only the focus owner changes cells in the full service. Another writer gets `EACCES`. One write supplies one row. |
-| `read` | Read whole 16 byte key events. Each has a type, code, press flag and monotonic time in nanoseconds. An empty nonblocking read returns `EAGAIN`. A short event buffer returns `EINVAL`. The focus owner receives keys. |
+| `BRL_GET_SIZE`, `BRL_GET_IDENTITY` | Return 40 columns, one row and the profile name `Baum Vario 40`. |
+| `BRL_SET_RAW` | Select text with 0 or raw dots with 1 for this open client. Text is the default. |
+| `BRL_SET_CURSOR` | The focus owner sets a cell index from 0 to 39 or uses minus one to hide the cursor. The next text write adds dots 7 and 8 at that cell. |
+| `BRL_TAKE_FOCUS` | The first request wins. A blocking request waits in order. A nonblocking request gets `EAGAIN` when another client owns the display. |
+| `BRL_RELEASE_FOCUS` | The owner releases the display. Release or close promotes the next waiter and clears pending keys from the old owner. |
+| `write` | The owner replaces one row. A nonempty write from another client gets `EACCES`. An oversized row gets `EMSGSIZE`. An empty write leaves the row alone. |
+| `read` | Returns whole 16 byte key events. Each includes a type, code, press flag and time of receipt. A buffer smaller than one event gets `EINVAL`. A nonblocking read with no event gets `EAGAIN`. |
 
-Routing codes use a cell index starting at zero. The Baum routing value starts at one. A zero wire value releases the previous key. The public interface names pan, line, routing and numbered display keys. The host can include this header without the QNX kit.
+## Key codes
+
+| Input | Code |
+| --- | --- |
+| Pan left, pan right, line up, line down | 1, 2, 3, 4 |
+| Routing | `0x100` plus the cell index, starting at zero |
+| Other display keys | `0x200` plus the bit index |
+| Entry keys | `0x300` plus the bit index |
+
+The browser labels cells from 1 to 40. The wire value starts at one too. A wire value of zero releases the previous routing key. The third cell becomes `0x102` in an app event. The [key test](tests/target/t4_run.sh) checks delivery, read notifications and isolation between clients.
+
+## Text tables
+
+The [converter](src/core/tables.c) maps UTF8 text to cells. Each cell uses one byte. Its low bit is dot 1 and its high bit is dot 8. The default computer table covers printable ASCII and Latin 1 letters and symbols. Start the driver with `-t english` to use uncontracted English braille for printable ASCII. This table can use extra cells for capitals and numbers. Both tables use a question mark for unsupported characters and reject invalid UTF8. [Table notes](tables/README.md)
+
+[libbrl](src/libbrl/libbrl.c) opens the device, waits for focus, writes one text row and releases focus. [brlsay](tools/brlsay.c) calls this function for scripts. Exit the console reader before running `brlsay` from that console.
+
+## Console reader
+
+[brlterm](src/brlterm/brlterm.c) runs a shell in a pseudo terminal, which gives the shell a terminal it can read and write. It mirrors shell output to the console and keeps a 24 row by 80 column screen model. It shows one window of the current row on the display.
+
+Pan keys move across a long row. Line keys review visible rows. Typing or returning to the cursor row resumes cursor tracking. A routing key on the cursor row sends arrow keys to the shell or editor. The cursor moves when that program draws its new position. [Console controls](src/brlterm/README.md) · [Console test](evidence/6-D/t5-after.txt)

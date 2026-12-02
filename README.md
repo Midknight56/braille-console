@@ -1,9 +1,38 @@
 # QNX Braille
 
-Version 0.1.0. An application writes dot bytes to `/dev/brl0`. The driver sends a row of 40 cells to a serial braille display. The foundation test reads the row from BRLTTY's virtual display.
+## Judging criteria at a glance
 
-[Build and run](BUILD.md) · [Device design](DESIGN.md) · [Foundation tests](tests/target/t0_skeleton.sh) · [Work packages](docs/wp/)
+**Technological Implementation**. A QNX resource manager receives text, sends one row of Baum cells over a serial port and delivers key events to the app that owns the display. [Driver](src/qnx/brl_resmgr.c) · [Key test](evidence/6-B/t4-after.txt)
 
-The console reader, text tables and key event service are planned. Physical hardware has not been tested.
+**Design**. The console reader follows the cursor. It lets a reader review earlier rows, pan across a long line and use a routing key to place the cursor in an editor. [Console reader](src/brlterm/brlterm.c) · [Scripted session](evidence/6-D/t5-after.txt)
 
-Apache License 2.0. See [LICENSE](LICENSE).
+**Potential Impact**. A device app can show a short prompt in braille through one C call. The same driver lets a blind engineer read shell output by touch on a compatible display. [App interface](src/libbrl/libbrl.h) · [Text test](evidence/6-B/t3-after.txt)
+
+**Innovation & AI Creativity**. One device file gives shell users and apps a shared braille display. A browser page shows the same dots and sends routing keys, so a judge can try both directions without display hardware. [Browser display](host/brl-view/display.js) · [Judge proof](evidence/6-G/judge-path.txt)
+
+## In short
+
+QNX Braille 0.1.0 adds a 40 cell braille display to QNX 8.0. Run `brlterm` to read a shell or use `brlsay` to show one line of text. Both use `/dev/brl0` and take turns owning the display.
+
+## Try it
+
+Set up the build kit, image and browser in [Build and run](BUILD.md). Run this from the project folder.
+
+```bash
+python3 evidence/6-G/judge-path.py
+```
+
+## Check it
+
+- [Judge transcript](evidence/6-G/judge-path.txt) and [browser capture](evidence/6-G/brl-view.png) show the dots for `hello` and a routing key press and release.
+- [Packet test](evidence/6-A/t1-after.txt) checks escape bytes and key reports. [Device test](evidence/6-B/t2-t6-round2.txt) checks raw cells and the order in which clients get the display.
+- [Text test](evidence/6-B/t3-after.txt) covers 200 cases per table. [Display tests](host/tests/evidence/6-E/rigs-after.txt) check 40 cells in each rig.
+- [Console test](evidence/6-D/t5-after.txt) shows a file listing, a long line and a saved edit made at a cell selected by a routing key.
+- T7, loss of connection, bad bytes and a silent display, is planned.
+  <!-- Lane lead: Replace the T7 line with the verified result and a link. -->
+
+## Limits
+
+The rig needs no USB setup. Testing used virtual displays. A physical display and use by a braille reader are still open. The driver covers one 40 cell serial profile. The English table uses uncontracted braille and has a limited character set.
+
+[Device design](DESIGN.md) · [Codelab](codelab/give-a-qnx-device-a-braille-display/give-a-qnx-device-a-braille-display.md) · [License](LICENSE)
