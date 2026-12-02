@@ -1,1 +1,1 @@
-Tests that run on the QNX guest.
+Run `t0_skeleton.sh MACHINE` on the Linux host. It starts a fresh guest, sends dots through the guest device and checks the independent reader. The remaining target tests belong to the feature packages.
