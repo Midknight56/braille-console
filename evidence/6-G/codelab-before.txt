@@ -1,0 +1,4 @@
+Codelab example build
+brl-lab.c:64:14: error: assignment to 'int (*)(resmgr_context_t *, io_write_t *, void *)' from incompatible pointer type 'int (*)(resmgr_context_t *, io_write_t *, iofunc_ocb_t *)' [-Werror=incompatible-pointer-types]
+   64 |     io.write = write_cells;
+Exit 1

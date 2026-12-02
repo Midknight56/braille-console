@@ -1,0 +1,17 @@
++ source /home/qnx/qnx800/qnxsdp-env.sh
+QNX_HOST=/home/qnx/qnx800/host/linux/x86_64
+QNX_TARGET=/home/qnx/qnx800/target/qnx
+MAKEFLAGS=-I/home/qnx/qnx800/target/qnx/usr/include
++ qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude -Isrc/core -Isrc/qnx codelab/give-a-qnx-device-a-braille-display/brl-lab.c src/core/baum.c src/qnx/serial.c -o build/x86_64/brl-lab
+$ python3 host/rig/virtual_display.py
+READY
+$ BRLAPI_HOST=127.0.0.1:32 scripts/run-qemu.sh --rig-a /home/qnx/qsti/qemu/output
+$ sshpass -p qnxuser scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=2 -P 2222 build/x86_64/brl-lab qnxuser@127.0.0.1:/tmp/
+$ guest: sudo /tmp/brl-lab /dev/ser2
+$ sshpass -p qnxuser ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=2 -p 2222 qnxuser@127.0.0.1 'waitfor /dev/brl-lab 10'
+$ sshpass -p qnxuser ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=2 -p 2222 qnxuser@127.0.0.1 'printf '"'"'\001\003\011'"'"' > /dev/brl-lab'
+Visual "abc                                     "
+Braille "1|12|14| | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | "
+PASS Codelab. Three cells read back as abc with 37 blanks.
+Stopped the lab guest and display.
+PASS Codelab export. Seven steps with durations.

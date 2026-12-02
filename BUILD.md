@@ -1,50 +1,69 @@
 # Build and run
 
-Version 0.1.0 targets QNX SDP 8.0 on x86_64. Use the QNX 8.0 quick start image for QEMU, version 0.5.0. Build on Ubuntu with Bash, GCC and make. The named guest tests use the lane's `qvm` runner. Run these commands in WSL Ubuntu 24.04 from the project folder.
+Version 0.1.0 targets QNX 8.0 on x86_64.
 
-## Host tests
+## Judge path. Rig B
+
+Use Ubuntu 24.04 with stock QEMU 8.2.2 and access to `/dev/kvm`. Install QNX SDP 8.0 with the `qcc` toolchain under `~/qnx800`. Put the QNX 8.0 quick start image 0.5.0 files `disk-qemu` and `ifs.bin` in `~/qsti/qemu/output`. Keep the kit and image outside this project.
+
+The host needs a C compiler, `make`, `python3`, `ssh`, `scp`, `sshpass` and a browser executable that can run without a window. Set `BRAILLE_BROWSER` to its full path if it is outside your command search path. Ports 2222 and 5556 must be free.
+
+In a fresh clone, run this from the project folder.
 
 ```bash
-scripts/build.sh --host-only
-make -C tests/host test
+python3 evidence/6-G/judge-path.py
 ```
 
-## Guest build and deployment
+The command loads the kit, builds with `qcc` and boots a fresh guest with `scripts/run-qemu.sh`. The boot uses a disposable snapshot. It starts the driver and the bridge in [host/brl-view](host/brl-view/). Then the command runs `brlsay hello` on the guest and checks all 40 cells in the page. The first five cells show dots `125 | 15 | 123 | 123 | 135`. The remaining 35 cells are blank.
+
+The check clicks cell 3 in the page. The guest reads press and release events with code `0x102`. The command prints the result and stops the browser, bridge and guest. Use `--screenshot /tmp/brl-view.png` to save the page. Use `--image FOLDER` if your image is elsewhere. [Transcript](evidence/6-G/judge-path.txt) · [Page capture](evidence/6-G/brl-view.png)
+
+## Build the guest programs
 
 ```bash
 source ~/qnx800/qnxsdp-env.sh
 scripts/build.sh
 ```
 
-The host test program is in `build/host/`. The guest driver is `build/x86_64/brl-baum`. For a running named guest, `scripts/deploy.sh MACHINE` copies it to `/tmp/brl-baum`.
+The driver, console reader, app library and text command are in `build/x86_64/`. Run `make -C tests/host test` for the host packet tests.
 
-## Independent display test
+## Independent readout. Rig A
 
-Use BRLTTY with the virtual display driver, Python 3, and a QEMU build with BrlAPI support at `~/qemu-local/bin/qemu-system-x86_64`. Set `BRAILLE_QEMU` to use another build. The test reserves virtual display port 35752 on the local host and BrlAPI local display number 31. Choose an unused guest name.
+Use BRLTTY with its virtual display driver. Use a QEMU build with BrlAPI support at `~/qemu-local/bin/qemu-system-x86_64`. Set `BRAILLE_QEMU` to its full path if it is elsewhere. Ports 2222, 4133 and 35754 must be free.
 
-```bash
-tests/target/t0_skeleton.sh brl-check
-scripts/gate.sh brl-check
-```
-
-Each command starts the display server and reader, boots a fresh guest, deploys the driver and checks the cells. Both stop their guest and display processes on exit. The gate returns 1 while any row is red. T1 through T7 belong to the feature packages.
-
-## Judge launch
+Build the guest programs as above. Start the independent reader in one terminal and wait for `READY`.
 
 ```bash
-scripts/run-qemu.sh ~/qsti/qemu/output
+python3 host/rig/virtual_display.py
 ```
 
-This starts stock QEMU with a disposable disk snapshot and no window. SSH listens on local port 2222. The console takes the first serial port. A host display can connect to port 5556 to use the second port. The browser display belongs to package 6 E.
-
-For a manual run, copy the built driver with `scp -P 2222 build/x86_64/brl-baum qnxuser@127.0.0.1:/tmp/`. Sign in with `ssh -p 2222 qnxuser@127.0.0.1`. On the guest run `sudo /tmp/brl-baum -d /dev/ser2`. From another guest shell, run `printf '\001\003\011' > /dev/brl0`. This writes the dots for abc. Exit the emulator with its console command Ctrl+A then X.
-
-For manual rig A, start the two host processes below in separate terminals. The reader records the virtual display. Then use the last command in a third terminal.
+Start a fresh guest in a second terminal.
 
 ```bash
-brltty -n -e -f /dev/null -P /tmp/brl-manual.pid -b vr -d server:127.0.0.1:35752 -x no -s no -A host=:31,auth=none
-python3 -u tests/target/t0_reader.py
-BRLAPI_HOST=:31 scripts/run-qemu.sh --rig-a ~/qsti/qemu/output
+BRLAPI_HOST=127.0.0.1:32 scripts/run-qemu.sh --rig-a ~/qsti/qemu/output
 ```
 
-Stop both host processes after the manual run. The automated test handles this itself.
+Copy the programs and sign in from a third terminal. The default guest account and password are both `qnxuser`. Use the same password when `sudo` prompts.
+
+```bash
+scp -P 2222 build/x86_64/{brl-baum,brlsay,brlterm} qnxuser@127.0.0.1:/tmp/
+ssh -t -p 2222 qnxuser@127.0.0.1
+```
+
+Start the driver on the guest.
+
+```bash
+sudo /tmp/brl-baum -d /dev/ser2
+```
+
+Open another guest session with the same sign in command. Write a message.
+
+```bash
+/tmp/brlsay hello
+```
+
+Read the `Braille` row in the first terminal. It lists the dots for each cell, including spaces for blank cells. To try the console reader, run `/tmp/brlterm` in this guest session and type `ls`. In the display terminal enter `LnUp` to read the previous row, or `FwinRt` to pan across a long line. Enter `Route 2` on the cursor row to send the third routing key. The readout counts from zero.
+
+Type `exit` to leave the shell in the reader. Stop the driver with Ctrl+C in its guest session. Press Ctrl+A then X in the QEMU terminal. Press Ctrl+C in the reader terminal.
+
+The [display tests](host/tests/README.md) exercise both rigs. The [gate](scripts/gate.sh) lists the guest and host checks.
