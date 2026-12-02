@@ -1,0 +1,168 @@
+# Copyright 2026 Adrian Ferguson
+# SPDX-License-Identifier: Apache-2.0
+"""Check the clip bundle, caption boundaries, stills and visible words."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from decimal import Decimal
+
+
+OUTPUT = Path(__file__).resolve().parents[1] / "evidence/film"
+CLIPS = ("01-console", "02-route", "03-reader", "04-app", "05-reconnect", "06-gate")
+CAPTIONS = (
+    "A QNX console, read by touch.",
+    "List files. Pan along a long line. Jump to a cell.",
+    "An independent reader shows the same text.",
+    "Any app can write braille with one call.",
+    "The link drops. The display comes back.",
+    "Every test passes on a fresh boot.",
+)
+STILLS = {"01-console": 5, "02-route": 18, "06-gate": 3}
+BANNED = re.compile(
+    r"baum|vario|brltty|qemu|simulated|test\s+rig|fake|virtual\s+display|sample", re.I
+)
+
+
+def media(tool, *args):
+    return subprocess.check_output([tool, *map(str, args)], text=False)
+
+
+def probe(path):
+    if not path.is_file():
+        raise ValueError(f"missing {path.name}")
+    return json.loads(media("ffprobe", "-v", "error", "-show_format", "-show_streams",
+                            "-of", "json", path))
+
+
+def srt_time(ms):
+    seconds, fraction = divmod(ms, 1000)
+    minutes, second = divmod(seconds, 60)
+    hours, minute = divmod(minutes, 60)
+    return f"{hours:02d}:{minute:02d}:{second:02d},{fraction:03d}"
+
+
+def caption_blocks(durations):
+    start = 0
+    for index, (duration, caption) in enumerate(zip(durations, CAPTIONS), 1):
+        end = start + int(duration * 1000)
+        yield f"{index}\n{srt_time(start)} --> {srt_time(end)}\n{caption}"
+        start = end
+
+
+def check_captions(output, durations):
+    try:
+        actual = (output / "captions.srt").read_text(encoding="utf-8").strip().split("\n\n")
+    except FileNotFoundError as error:
+        raise ValueError("missing captions.srt") from error
+    if actual != list(caption_blocks(durations)):
+        raise ValueError("caption blocks differ from the exact text or clip boundaries")
+    print("PASS 6 exact caption blocks match the clip boundaries.")
+
+
+def extract_frame(clip, second, destination):
+    media("ffmpeg", "-v", "error", "-y", "-ss", second, "-threads", "2",
+          "-i", clip, "-frames:v", "1", "-threads", "1", destination)
+
+
+def frame_hash(path):
+    return media("ffmpeg", "-v", "error", "-threads", "1", "-i", path,
+                 "-frames:v", "1", "-pix_fmt", "rgb24", "-f", "md5", "-")
+
+
+def check_stills(output, clips, work):
+    for stem, second in STILLS.items():
+        file = output / f"{stem}.png"
+        data = probe(file)
+        streams = data["streams"]
+        if len(streams) != 1:
+            raise ValueError(f"{file.name}: expected one image")
+        stream = streams[0]
+        if (stream["codec_name"], stream["width"], stream["height"]) != ("png", 1920, 1080):
+            raise ValueError(f"{file.name}: expected a 1920 by 1080 PNG")
+        reference = work / "reference.png"
+        extract_frame(clips[stem], second, reference)
+        if frame_hash(file) != frame_hash(reference):
+            raise ValueError(f"{file.name}: pixels differ from the clip at {second} s")
+        print(f"PASS {file.name} at {second} s. 1920 x 1080. {file.stat().st_size} bytes.")
+
+
+def check_words(output, clips, durations, work):
+    if not shutil.which("tesseract"):
+        report = "SKIP Tesseract was unavailable. The word check did not run.\n"
+        (output / "word-check.txt").write_text(report, encoding="utf-8")
+        print(report.strip())
+        return
+    lines = []
+    matches = []
+    for (stem, clip), duration in zip(clips.items(), durations):
+        frames = work / stem
+        frames.mkdir()
+        media("ffmpeg", "-v", "error", "-threads", "2", "-i", clip,
+              "-vf", r"select=not(mod(n\,60))", "-fps_mode", "vfr", "-threads", "1",
+              frames / "%03d.png")
+        images = sorted(frames.glob("*.png"))
+        if len(images) != len(range(0, int(duration), 2)):
+            raise ValueError(f"{clip.name}: missing frames for the word check")
+        for second, image in zip(range(0, int(duration), 2), images):
+            result = subprocess.run(
+                ["tesseract", str(image), "stdout", "-l", "eng", "--psm", "11"],
+                check=True, capture_output=True, text=True, timeout=30,
+                env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+            )
+            visible = " ".join(result.stdout.split())
+            if BANNED.search(visible):
+                matches.append(f"{clip.name} at {second} s")
+            lines.append(f"{clip.name} at {second:02d} s | {visible}")
+    result = f"PASS {len(lines)} frames at 2 s intervals. No blocked words found."
+    if matches:
+        result = "FAIL Blocked words at " + ", ".join(matches)
+    (output / "word-check.txt").write_text("\n".join([result, "", *lines]) + "\n",
+                                           encoding="utf-8")
+    if matches:
+        raise ValueError(result)
+    print(result)
+
+
+def check(output):
+    clips = {stem: output / f"{stem}.mp4" for stem in CLIPS}
+    durations = []
+    for file in clips.values():
+        data = probe(file)
+        if len(data["streams"]) != 1:
+            raise ValueError(f"{file.name}: expected video only")
+        stream = data["streams"][0]
+        fields = ("codec_type", "codec_name", "width", "height", "r_frame_rate", "avg_frame_rate")
+        if tuple(stream[field] for field in fields) != ("video", "h264", 1920, 1080, "30/1", "30/1"):
+            raise ValueError(f"{file.name}: expected 1920 by 1080 H.264 at 30 frames per second")
+        duration = Decimal(stream["duration"])
+        if duration <= 0 or duration != int(duration):
+            raise ValueError(f"{file.name}: expected a positive whole number of seconds")
+        if int(stream["nb_frames"]) != int(duration) * 30:
+            raise ValueError(f"{file.name}: frame count does not match duration")
+        durations.append(duration)
+        print(f"PASS {file.name}. {duration:.2f} s. 1920 x 1080. {file.stat().st_size} bytes.")
+    if durations[0] != 10 or sum(durations) >= 180:
+        raise ValueError("clip 1 must be 10 seconds and the bundle must be under 180 seconds")
+    check_captions(output, durations)
+    with tempfile.TemporaryDirectory(prefix="braille-film-check-") as temp:
+        work = Path(temp)
+        check_stills(output, clips, work)
+        check_words(output, clips, durations, work)
+    print(f"PASS 6 silent clips and 3 stills. Total {sum(durations):.2f} s.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=OUTPUT)
+    args = parser.parse_args()
+    try:
+        check(args.output)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        sys.exit(f"FAIL film: {error}")
