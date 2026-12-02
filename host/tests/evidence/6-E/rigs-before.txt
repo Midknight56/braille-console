@@ -1,0 +1,4 @@
+QNX_HOST=/home/qnx/qnx800/host/linux/x86_64
+QNX_TARGET=/home/qnx/qnx800/target/qnx
+MAKEFLAGS=-I/home/qnx/qnx800/target/qnx/usr/include
+FAIL 6 E: Missing display launchers: host/rig/virtual_display.py, host/brl-view/bridge.py

@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Copyright 2026 Adrian Ferguson
+     SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Braille display</title>
+  <link rel="stylesheet" href="/display.css">
+  <script src="/display.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Braille display</h1>
+      <p id="connection" role="status">Connecting to the serial port…</p>
+    </header>
+    <section aria-label="Braille cells">
+      <p id="route-help">Select a cell to send its routing key.</p>
+      <div id="cells" role="group" aria-label="40 routing keys" aria-describedby="route-help"></div>
+    </section>
+    <section aria-labelledby="keys-heading">
+      <h2 id="keys-heading">Display keys</h2>
+      <div id="display-keys">
+        <button type="button" data-display="0" disabled>Left key 1</button>
+        <button type="button" data-display="1" disabled>Pan left</button>
+        <button type="button" data-display="2" disabled>Left key 3</button>
+        <button type="button" data-display="3" disabled>Line up</button>
+        <button type="button" data-display="4" id="pan-right" disabled>Pan right</button>
+        <button type="button" data-display="5" disabled>Line down</button>
+      </div>
+      <p id="key-status" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

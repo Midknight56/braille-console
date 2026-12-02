@@ -1,0 +1,91 @@
+/* Copyright 2026 Adrian Ferguson
+ * SPDX-License-Identifier: Apache-2.0 */
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #f5f2e9;
+  background: #131719;
+  --muted: #b8c2c5;
+  --edge: #516168;
+  --active: #ffc36a;
+}
+
+body { margin: 0; }
+
+main {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 5vw, 3rem);
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+  border-bottom: 1px solid var(--edge);
+}
+
+h1 { margin: 0 0 0.6rem; font-size: clamp(1.7rem, 5vw, 2.4rem); }
+h2 { margin: 1.8rem 0 0.65rem; font-size: 1.1rem; }
+p { color: var(--muted); }
+#connection { margin: 0 0 0.85rem; }
+#connection.connected { color: #a6ddbd; }
+
+#cells {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.38rem;
+}
+
+#display-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+button {
+  border: 1px solid var(--edge);
+  border-radius: 0.45rem;
+  background: #20282c;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled { cursor: default; }
+button:not(:disabled):hover { border-color: var(--active); background: #2a353a; }
+button:focus-visible { outline: 2px solid var(--active); outline-offset: 2px; }
+#display-keys button { min-height: 2.75rem; padding: 0.4rem 0.8rem; }
+#display-keys button:disabled { color: var(--muted); }
+
+.cell {
+  display: grid;
+  justify-items: center;
+  gap: 0.42rem;
+  padding: 0.58rem 0.15rem 0.42rem;
+}
+
+.pattern {
+  display: grid;
+  grid-template: repeat(4, 0.62rem) / repeat(2, 0.62rem);
+  gap: 0.2rem 0.28rem;
+}
+
+.dot { border-radius: 50%; background: #46565d; }
+.dot.on { background: var(--active); }
+.dot:nth-child(1) { grid-area: 1 / 1; }
+.dot:nth-child(2) { grid-area: 2 / 1; }
+.dot:nth-child(3) { grid-area: 3 / 1; }
+.dot:nth-child(4) { grid-area: 1 / 2; }
+.dot:nth-child(5) { grid-area: 2 / 2; }
+.dot:nth-child(6) { grid-area: 3 / 2; }
+.dot:nth-child(7) { grid-area: 4 / 1; }
+.dot:nth-child(8) { grid-area: 4 / 2; }
+.number { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+#key-status { min-height: 1.5em; }
+
+@media (max-width: 36rem) {
+  #cells { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
