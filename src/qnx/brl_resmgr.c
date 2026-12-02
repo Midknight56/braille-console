@@ -1,35 +1,364 @@
 /* Copyright 2026 Adrian Ferguson
  * SPDX-License-Identifier: Apache-2.0 */
+struct display_client;
+#define IOFUNC_OCB_T struct display_client
+#define RESMGR_OCB_T struct display_client
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
+#include <sys/queue.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include "baum.h"
+#include "brl_resmgr.h"
 #include "serial.h"
+#include "tables.h"
 
-enum { DISPLAY_WIDTH = 40 };
+/* The first device build can link before the text table package lands. */
+#pragma weak brl_text_to_dots
+
+enum { DISPLAY_WIDTH = 40, KEY_CAPACITY = 256, CURSOR_DOTS = 0xc0 };
+
+struct pending {
+    TAILQ_ENTRY(pending) link;
+    struct display_client *client;
+    rcvid_t rcvid;
+    int scoid, coid;
+    size_t events;
+};
+TAILQ_HEAD(wait_queue, pending);
+
+struct display_client {
+    iofunc_ocb_t base;
+    bool raw;
+    int32_t cursor;
+    iofunc_notify_t notify[3];
+    struct wait_queue readers;
+};
+
 static int serial_fd;
+static struct display_client *focus_owner;
+static struct wait_queue focus_queue = TAILQ_HEAD_INITIALIZER(focus_queue);
+static struct brl_key_event keys[KEY_CAPACITY];
+static size_t key_count;
 
-static int display_write(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb)
+static struct display_client *client_open(resmgr_context_t *ctp, iofunc_attr_t *attr)
 {
-    int status = iofunc_write_verify(ctp, msg, ocb, NULL);
+    (void)ctp;
+    (void)attr;
+    struct display_client *client = calloc(1, sizeof *client);
+    if (client) {
+        client->cursor = -1;
+        IOFUNC_NOTIFY_INIT(client->notify);
+        TAILQ_INIT(&client->readers);
+    }
+    return client;
+}
+
+static int defer(struct wait_queue *queue, resmgr_context_t *ctp,
+                 struct display_client *client, size_t events)
+{
+    struct pending *request = malloc(sizeof *request);
+    if (!request)
+        return ENOMEM;
+    *request = (struct pending){
+        .client = client, .rcvid = ctp->rcvid, .scoid = ctp->info.scoid,
+        .coid = ctp->info.coid, .events = events
+    };
+    TAILQ_INSERT_TAIL(queue, request, link);
+    return _RESMGR_NOREPLY;
+}
+
+static void finish(struct wait_queue *queue, struct pending *request)
+{
+    TAILQ_REMOVE(queue, request, link);
+    free(request);
+}
+
+static void cancel_closed(struct wait_queue *queue, const struct display_client *client,
+                          const resmgr_context_t *ctp)
+{
+    struct pending *request, *next;
+    TAILQ_FOREACH_SAFE(request, queue, link, next) {
+        if (request->client == client &&
+            (!ctp || (request->scoid == ctp->info.scoid && request->coid == ctp->info.coid))) {
+            MsgError(request->rcvid, EBADF);
+            finish(queue, request);
+        }
+    }
+}
+
+static bool cancel_reply(struct wait_queue *queue, rcvid_t rcvid)
+{
+    struct pending *request;
+    TAILQ_FOREACH(request, queue, link) {
+        if (request->rcvid == rcvid) {
+            MsgError(rcvid, -1);
+            finish(queue, request);
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool reply_to_focus(rcvid_t rcvid)
+{
+    struct _msg_info info;
+    if (MsgInfo(rcvid, &info) == -1)
+        return false;
+    if (info.flags & _NTO_MI_UNBLOCK_REQ) {
+        MsgError(rcvid, -1);
+        return false;
+    }
+    struct _io_devctl_reply reply = {0};
+    return MsgReply(rcvid, EOK, &reply, sizeof reply) == 0;
+}
+
+static void release_focus(void)
+{
+    focus_owner = NULL;
+    key_count = 0;
+    while (!focus_owner && !TAILQ_EMPTY(&focus_queue)) {
+        struct pending *request = TAILQ_FIRST(&focus_queue);
+        if (reply_to_focus(request->rcvid))
+            focus_owner = request->client;
+        finish(&focus_queue, request);
+    }
+    if (focus_owner) {
+        struct pending *request, *next;
+        TAILQ_FOREACH_SAFE(request, &focus_queue, link, next) {
+            if (request->client == focus_owner) {
+                reply_to_focus(request->rcvid);
+                finish(&focus_queue, request);
+            }
+        }
+    }
+}
+
+static void client_free(struct display_client *client)
+{
+    cancel_closed(&focus_queue, client, NULL);
+    cancel_closed(&client->readers, client, NULL);
+    iofunc_notify_remove(NULL, client->notify);
+    if (focus_owner == client)
+        release_focus();
+    free(client);
+}
+
+static int display_close(resmgr_context_t *ctp, io_close_t *msg,
+                         struct display_client *client)
+{
+    cancel_closed(&focus_queue, client, ctp);
+    cancel_closed(&client->readers, client, ctp);
+    for (int i = 0; i < 3; ++i)
+        iofunc_notify_trigger_strict(ctp, client->notify, INT_MAX, i);
+    iofunc_notify_remove(ctp, client->notify);
+    return iofunc_close_dup_default(ctp, msg, &client->base);
+}
+
+static int display_unblock(resmgr_context_t *ctp, io_pulse_t *msg,
+                           struct display_client *client)
+{
+    int status = iofunc_unblock_default(ctp, msg, &client->base);
+    if (status != _RESMGR_DEFAULT)
+        return status;
+    struct _msg_info info;
+    if (MsgInfo(ctp->rcvid, &info) == 0 && (info.flags & _NTO_MI_UNBLOCK_REQ)) {
+        if (!cancel_reply(&client->readers, ctp->rcvid))
+            cancel_reply(&focus_queue, ctp->rcvid);
+    }
+    return _RESMGR_NOREPLY;
+}
+
+static size_t readable(const struct display_client *client)
+{
+    return client == focus_owner ? key_count : 0;
+}
+
+static void consume_keys(size_t count)
+{
+    key_count -= count;
+    memmove(keys, keys + count, key_count * sizeof keys[0]);
+}
+
+int brl_queue_keys(const struct brl_key_event *events, size_t count)
+{
+    struct display_client *client = focus_owner;
+    if (!client || !count)
+        return 0;
+    if (count > KEY_CAPACITY - key_count)
+        return ENOSPC;
+    memcpy(keys + key_count, events, count * sizeof keys[0]);
+    key_count += count;
+
+    struct pending *request;
+    while (key_count && (request = TAILQ_FIRST(&client->readers))) {
+        size_t n = request->events < key_count ? request->events : key_count;
+        size_t bytes = n * sizeof keys[0];
+        if (MsgReply(request->rcvid, (int)bytes, keys, bytes) == 0)
+            consume_keys(n);
+        finish(&client->readers, request);
+    }
+    if (key_count)
+        iofunc_notify_trigger(client->notify, (int)key_count, IOFUNC_NOTIFY_INPUT);
+    return 0;
+}
+
+static int display_read(resmgr_context_t *ctp, io_read_t *msg, struct display_client *client)
+{
+    int nonblock;
+    int status = iofunc_read_verify(ctp, msg, &client->base, &nonblock);
+    if (status)
+        return status;
+    if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE)
+        return ENOSYS;
+    size_t capacity = _IO_READ_GET_NBYTES(msg) / sizeof keys[0];
+    if (!capacity)
+        return EINVAL;
+    size_t count = readable(client);
+    if (!count)
+        return nonblock ? EAGAIN : defer(&client->readers, ctp, client, capacity);
+    if (count > capacity)
+        count = capacity;
+    size_t bytes = count * sizeof keys[0];
+    ssize_t sent = resmgr_msgwrite(ctp, keys, bytes, 0);
+    if (sent < 0)
+        return errno;
+    if ((size_t)sent != bytes)
+        return EIO;
+    consume_keys(count);
+    _IO_SET_READ_NBYTES(ctp, bytes);
+    return _RESMGR_NPARTS(0);
+}
+
+static int display_notify(resmgr_context_t *ctp, io_notify_t *msg,
+                          struct display_client *client)
+{
+    int ready = _NOTIFY_COND_OUTPUT;
+    if (readable(client))
+        ready |= _NOTIFY_COND_INPUT;
+    return iofunc_notify(ctp, msg, client->notify, ready, NULL, NULL);
+}
+
+static int control_reply(resmgr_context_t *ctp, io_devctl_t *msg,
+                         const void *data, size_t size)
+{
+    msg->o = (struct _io_devctl_reply){.nbytes = size};
+    if (size)
+        memcpy(_DEVCTL_DATA(msg->o), data, size);
+    return _RESMGR_PTR(ctp, &msg->o, sizeof msg->o + size);
+}
+
+static int control_data(resmgr_context_t *ctp, io_devctl_t *msg, void *data, size_t size)
+{
+    if (msg->i.nbytes != size)
+        return EINVAL;
+    ssize_t got = resmgr_msgread(ctp, data, size, sizeof msg->i);
+    if (got < 0)
+        return errno;
+    return (size_t)got == size ? 0 : EINVAL;
+}
+
+static int display_control(resmgr_context_t *ctp, io_devctl_t *msg,
+                           struct display_client *client)
+{
+    int status = iofunc_devctl_default(ctp, msg, &client->base);
+    if (status != _RESMGR_DEFAULT)
+        return status;
+    switch (msg->i.dcmd) {
+    case BRL_GET_SIZE: {
+        const struct brl_size size = {.columns = DISPLAY_WIDTH, .rows = 1};
+        if (msg->i.nbytes < sizeof size)
+            return EINVAL;
+        return control_reply(ctp, msg, &size, sizeof size);
+    }
+    case BRL_GET_IDENTITY: {
+        const struct brl_identity identity = {.name = "Baum Vario 40"};
+        if (msg->i.nbytes < sizeof identity)
+            return EINVAL;
+        return control_reply(ctp, msg, &identity, sizeof identity);
+    }
+    case BRL_SET_RAW: {
+        struct brl_raw_mode mode;
+        status = control_data(ctp, msg, &mode, sizeof mode);
+        if (status)
+            return status;
+        if (mode.enabled > 1)
+            return EINVAL;
+        client->raw = mode.enabled == 1;
+        break;
+    }
+    case BRL_SET_CURSOR: {
+        if (focus_owner != client)
+            return EACCES;
+        struct brl_cursor cursor;
+        status = control_data(ctp, msg, &cursor, sizeof cursor);
+        if (status)
+            return status;
+        if (cursor.column < -1 || cursor.column >= DISPLAY_WIDTH)
+            return EINVAL;
+        client->cursor = cursor.column;
+        break;
+    }
+    case BRL_TAKE_FOCUS:
+        if (focus_owner == client)
+            break;
+        if (focus_owner) {
+            if (client->base.ioflag & O_NONBLOCK)
+                return EAGAIN;
+            return defer(&focus_queue, ctp, client, 0);
+        }
+        focus_owner = client;
+        break;
+    case BRL_RELEASE_FOCUS:
+        if (focus_owner != client)
+            return EACCES;
+        release_focus();
+        break;
+    default:
+        return _RESMGR_DEFAULT;
+    }
+    return control_reply(ctp, msg, NULL, 0);
+}
+
+static int display_write(resmgr_context_t *ctp, io_write_t *msg, struct display_client *client)
+{
+    int status = iofunc_write_verify(ctp, msg, &client->base, NULL);
     if (status)
         return status;
     if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE)
         return ENOSYS;
     size_t count = _IO_WRITE_GET_NBYTES(msg);
-    if (count > DISPLAY_WIDTH)
-        return EMSGSIZE;
     if (count) {
+        if (focus_owner != client)
+            return EACCES;
+        char text[4 * DISPLAY_WIDTH];
+        if (count > (client->raw ? DISPLAY_WIDTH : sizeof text))
+            return EMSGSIZE;
         uint8_t cells[DISPLAY_WIDTH] = {0};
         uint8_t wire[2 + 2 * DISPLAY_WIDTH];
-        ssize_t got = resmgr_msgread(ctp, cells, count, sizeof msg->i);
+        void *payload = client->raw ? (void *)cells : text;
+        ssize_t got = resmgr_msgread(ctp, payload, count, sizeof msg->i);
         if (got < 0)
             return errno;
         if ((size_t)got != count)
             return EBADMSG;
+        if (!client->raw) {
+            if (!brl_text_to_dots)
+                return ENOSYS;
+            size_t used;
+            status = brl_text_to_dots(BRL_COMPUTER_8, text, count,
+                                      cells, sizeof cells, &used);
+            if (status)
+                return status == ENOSPC ? EMSGSIZE : status;
+            if (client->cursor >= 0)
+                cells[client->cursor] |= CURSOR_DOTS;
+        }
         size_t size = baum_encode_display(cells, sizeof cells, wire, sizeof wire);
         if (!size)
             return EIO;
@@ -67,9 +396,22 @@ int main(int argc, char **argv)
     resmgr_connect_funcs_t connect;
     resmgr_io_funcs_t io;
     iofunc_attr_t attr;
+    iofunc_funcs_t mount_funcs = {
+        .nfuncs = _IOFUNC_NFUNCS, .ocb_calloc = client_open, .ocb_free = client_free
+    };
+    iofunc_mount_t mount;
+    if (iofunc_mount_init(&mount, sizeof mount) != EOK)
+        return EXIT_FAILURE;
     iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &connect, _RESMGR_IO_NFUNCS, &io);
+    io.read = display_read;
     io.write = display_write;
+    io.devctl = display_control;
+    io.notify = display_notify;
+    io.close_dup = display_close;
+    io.unblock = display_unblock;
     iofunc_attr_init(&attr, S_IFCHR | 0666, NULL, NULL);
+    mount.funcs = &mount_funcs;
+    attr.mount = &mount;
     if (resmgr_attach(dispatch, NULL, BRL_DEVICE, _FTYPE_ANY, 0,
                       &connect, &io, &attr) < 0) {
         perror(BRL_DEVICE);

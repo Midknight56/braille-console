@@ -40,9 +40,9 @@ qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude \
 qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude \
     tests/target/t6_focus.c -o "$work/brl-t6"
 
-port=35756
-api=36
-exec 8>"/tmp/brl-t2-$(id -u).lock"
+port=35752
+api=31
+exec 8>"/tmp/brl-t0-$(id -u).lock"
 flock 8
 brltty -n -q -e -f /dev/null -P "$work/pid" -W "$work" -b vr \
     -d "server:127.0.0.1:$port" -x no -s no -A "host=:$api,auth=none" \
