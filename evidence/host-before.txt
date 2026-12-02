@@ -1,0 +1,3 @@
+make: Entering directory '/mnt/d/Projects/qnx-entries/_wt/qnx-braille-foundation/tests/host'
+make: *** No rule to make target '../../src/core/baum.c', needed by '../../build/host/test_foundation'.  Stop.
+make: Leaving directory '/mnt/d/Projects/qnx-entries/_wt/qnx-braille-foundation/tests/host'

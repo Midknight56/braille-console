@@ -1,0 +1,2 @@
+Fresh guest. Rig A has 40 cells.
+FAIL T0: /dev/brl0 is missing
