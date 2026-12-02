@@ -1,0 +1,10 @@
+Identity: Baum Vario 40. Size: 40 columns, 1 row.
+Device controls, empty reads and raw write passed.
+Braille "1|12|14|1245| | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | | "
+PASS T2: device controls and 40 verified cells
+Braille "1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1"
+Braille "12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12|12"
+Braille "14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14|14"
+Focus order, closing a waiter, closing an owner and blocked read interrupt passed.
+PASS T6: three complete rows in focus order
+Exit 0

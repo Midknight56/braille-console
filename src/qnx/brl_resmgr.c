@@ -13,14 +13,12 @@ struct display_client;
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include "baum.h"
 #include "brl_resmgr.h"
 #include "serial.h"
 #include "tables.h"
-
-/* The first device build can link before the text table package lands. */
-#pragma weak brl_text_to_dots
 
 enum { DISPLAY_WIDTH = 40, KEY_CAPACITY = 256, CURSOR_DOTS = 0xc0 };
 
@@ -41,7 +39,13 @@ struct display_client {
     struct wait_queue readers;
 };
 
+struct serial_input {
+    struct baum_decoder decoder;
+    struct baum_keys keys;
+};
+
 static int serial_fd;
+static enum brl_table text_table = BRL_COMPUTER_8;
 static struct display_client *focus_owner;
 static struct wait_queue focus_queue = TAILQ_HEAD_INITIALIZER(focus_queue);
 static struct brl_key_event keys[KEY_CAPACITY];
@@ -209,6 +213,35 @@ int brl_queue_keys(const struct brl_key_event *events, size_t count)
     return 0;
 }
 
+static int serial_ready(select_context_t *ctp, int fd, unsigned flags, void *handle)
+{
+    (void)ctp;
+    (void)flags;
+    struct serial_input *input = handle;
+    uint8_t bytes[128];
+    int count = readcond(fd, bytes, sizeof bytes, 0, 0, 0);
+    if (count < 0) {
+        if (errno != EINTR && errno != EAGAIN)
+            perror("read braille port");
+        return 0;
+    }
+    for (int i = 0; i < count; ++i) {
+        struct baum_packet packet;
+        if (!baum_decode_byte(&input->decoder, bytes[i], &packet))
+            continue;
+        struct timespec now;
+        if (clock_gettime(CLOCK_MONOTONIC, &now) == -1)
+            continue;
+        uint64_t time_ns = (uint64_t)now.tv_sec * UINT64_C(1000000000) + now.tv_nsec;
+        struct brl_key_event events[16];
+        int n = baum_decode_keys(&input->keys, &packet, time_ns, events,
+                                 sizeof events / sizeof events[0]);
+        if (n > 0)
+            brl_queue_keys(events, n);
+    }
+    return 0;
+}
+
 static int display_read(resmgr_context_t *ctp, io_read_t *msg, struct display_client *client)
 {
     int nonblock;
@@ -349,10 +382,8 @@ static int display_write(resmgr_context_t *ctp, io_write_t *msg, struct display_
         if ((size_t)got != count)
             return EBADMSG;
         if (!client->raw) {
-            if (!brl_text_to_dots)
-                return ENOSYS;
             size_t used;
-            status = brl_text_to_dots(BRL_COMPUTER_8, text, count,
+            status = brl_text_to_dots(text_table, text, count,
                                       cells, sizeof cells, &used);
             if (status)
                 return status == ENOSPC ? EMSGSIZE : status;
@@ -370,19 +401,26 @@ static int display_write(resmgr_context_t *ctp, io_write_t *msg, struct display_
     return _RESMGR_NPARTS(0);
 }
 
+static int usage(void)
+{
+    fputs("usage: brl-baum [-d SERIAL_DEVICE] [-t english]\n", stderr);
+    return EXIT_FAILURE;
+}
+
 int main(int argc, char **argv)
 {
     const char *path = "/dev/ser2";
     int option;
-    while ((option = getopt(argc, argv, "d:")) != -1) {
-        if (option != 'd')
-            return EXIT_FAILURE;
-        path = optarg;
+    while ((option = getopt(argc, argv, "d:t:")) != -1) {
+        if (option == 'd')
+            path = optarg;
+        else if (option == 't' && strcmp(optarg, "english") == 0)
+            text_table = BRL_ENGLISH_UNCONTRACTED;
+        else
+            return usage();
     }
-    if (optind != argc) {
-        fputs("usage: brl-baum [-d SERIAL_DEVICE]\n", stderr);
-        return EXIT_FAILURE;
-    }
+    if (optind != argc)
+        return usage();
     serial_fd = serial_open(path);
     if (serial_fd < 0) {
         perror(path);
@@ -415,6 +453,12 @@ int main(int argc, char **argv)
     if (resmgr_attach(dispatch, NULL, BRL_DEVICE, _FTYPE_ANY, 0,
                       &connect, &io, &attr) < 0) {
         perror(BRL_DEVICE);
+        return EXIT_FAILURE;
+    }
+    struct serial_input input = {0};
+    if (select_attach(dispatch, NULL, serial_fd, SELECT_FLAG_READ,
+                      serial_ready, &input) == -1) {
+        perror("watch braille port");
         return EXIT_FAILURE;
     }
     dispatch_context_t *ctx = dispatch_context_alloc(dispatch);

@@ -1,0 +1,11 @@
+Guest pool is full. Waiting for a free slot.
+Guest pool is full. Waiting for a free slot.
+Guest pool is full. Waiting for a free slot.
+Guest pool is full. Waiting for a free slot.
+Inject SELECT
+Inject NOTIFY
+Inject READ
+Inject KEYS
+Inject TRANSFER
+PASS T4: 128 events. select, ionotify, blocked read and focus isolation.
+Exit 0

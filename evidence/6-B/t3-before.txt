@@ -1,0 +1,3 @@
+PASS T3 computer: 200 library writes and brlsay matched the display
+Unable to access /dev/brl0
+T3 setup did not open the english text profile

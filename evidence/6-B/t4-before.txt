@@ -1,0 +1,5 @@
+Guest pool is full. Waiting for a free slot.
+Inject SELECT
+FAIL T4: select did not report input (status 0)
+T4: Expected client stage NOTIFY
+Exit 1

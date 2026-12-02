@@ -1,0 +1,3 @@
+PASS T3 computer: 200 library writes and brlsay matched the display
+PASS T3 english: 200 library writes and brlsay matched the display
+Exit 0
