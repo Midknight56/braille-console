@@ -1,0 +1,6 @@
+Inject SELECT
+Inject NOTIFY
+Inject READ
+Inject KEYS
+Inject TRANSFER
+PASS T4: 128 events. select, ionotify, blocked read and focus isolation.

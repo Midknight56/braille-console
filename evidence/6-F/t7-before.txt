@@ -1,0 +1,10 @@
+QNX_HOST=/home/qnx/qnx800/host/linux/x86_64
+QNX_TARGET=/home/qnx/qnx800/target/qnx
+MAKEFLAGS=-I/home/qnx/qnx800/target/qnx/usr/include
+Initial device status, all 40 cells and pending read checked.
+Invalid framing produced no key.
+Responses suppressed on the connected peer.
+Peer removed during use. Device status stayed available.
+Reconnected peer received all 40 cells of the new row.
+Stopped test machine l3-sol-b-6.
+FAIL T7: Client did not receive the expected key after reconnect
