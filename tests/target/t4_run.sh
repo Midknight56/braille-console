@@ -33,6 +33,13 @@ for attempt in {0..15}; do
         break
     fi
     if ! grep -q 'limit reached' "$work/boot"; then
+        tail -3 "$work/boot" >&2
+        if ((attempt < 2)); then
+            # The previous test may still be stopping a machine of the same name.
+            qvm down "$machine" >/dev/null 2>&1 || :
+            sleep 10
+            continue
+        fi
         if ! grep -q 'already up' "$work/boot"; then boot=1; fi
         echo 'T4 guest setup did not complete' >&2
         exit 1

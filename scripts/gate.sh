@@ -13,11 +13,12 @@ else
 fi
 printf '%s\n' "$details" >&2
 printf '| T0 | Three raw cells read back on rig A | %s |\n' "$result"
-gate_todo() { printf '| %s | %s | RED |\n' "$1" "$2"; }
+device_red=0
 gate_device() {
     local result=RED
     if bash tests/target/t2_run.sh "$machine" "$3" >&2; then result=PASS; fi
     printf '| %s | %s | %s |\n' "$1" "$2" "$result"
+    [[ $result == PASS ]] || device_red=1
 }
 if make -s -C tests/host t1 >&2; then t1=PASS; else t1=RED; fi
 printf '| T1 | Baum packets and key decoding | %s |\n' "$t1"
@@ -39,5 +40,8 @@ gate_device T6 'Two clients take turns owning the display' t6
 rig=RED
 if BRAILLE_BROWSER="${BRAILLE_BROWSER:-$HOME/.cache/qnx-browser/chrome-headless-shell-linux64/chrome-headless-shell}" bash host/tests/run.sh "$machine" >&2; then rig=PASS; fi
 printf '| RIG | Rig A and rig B show 40 cells and send keys | %s |\n' "$rig"
-gate_todo T7 'Lost connection, bad bytes and silent display'
-exit 1
+t7=RED
+if bash tests/target/t7_faults.sh "$machine" >&2; then t7=PASS; fi
+printf '| T7 | Lost connection, bad bytes and silent display | %s |\n' "$t7"
+[[ $result == PASS && $device_red == 0 && $t1 == PASS && $t3 == PASS &&
+   $t4 == PASS && $t5 == PASS && $rig == PASS && $t7 == PASS ]]
