@@ -53,7 +53,9 @@ if [[ -x scripts/deploy.sh && -f build/x86_64/brl-baum ]]; then
     qvm ssh "$machine" 'waitfor /dev/brl0 5' >/dev/null || { qvm ssh "$machine" cat /tmp/brl-driver.log; exit 1; }
 fi
 qvm ssh "$machine" 'test -c /dev/brl0' || { echo "FAIL T0: /dev/brl0 is missing"; exit 1; }
-qvm ssh "$machine" "printf '\\001\\003\\011' > /dev/brl0"
+qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude tests/target/t0_write.c -o "$work/brl-t0"
+qvm put "$machine" "$work/brl-t0" /tmp/
+qvm ssh "$machine" '/tmp/brl-t0 </dev/null >/tmp/brl-t0.log 2>&1 &'
 for i in {1..100}; do
     if grep -Eq '^Visual "abc {37}"$' "$work/display" &&
        grep -Eq '^Braille "1\|12\|14(\| ){37}"$' "$work/display"; then

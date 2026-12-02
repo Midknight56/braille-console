@@ -14,9 +14,14 @@ fi
 printf '%s\n' "$details" >&2
 printf '| T0 | Three raw cells read back on rig A | %s |\n' "$result"
 gate_todo() { printf '| %s | %s | RED |\n' "$1" "$2"; }
+gate_device() {
+    local result=RED
+    if bash tests/target/t2_run.sh "$machine" "$3" >&2; then result=PASS; fi
+    printf '| %s | %s | %s |\n' "$1" "$2" "$result"
+}
 if make -s -C tests/host t1 >&2; then t1=PASS; else t1=RED; fi
 printf '| T1 | Baum packets and key decoding | %s |\n' "$t1"
-gate_todo T2 'Raw writes and device identity'
+gate_device T2 'Raw writes and device identity' t2
 t3=RED
 if bash tests/host/test_tables.sh >&2 &&
     BRL_T3_DRIVER=build/x86_64/brl-baum bash tests/target/t3_text.sh "$machine" >&2; then
@@ -25,6 +30,9 @@ fi
 printf '| T3 | 200 text cases through the independent reader | %s |\n' "$t3"
 gate_todo T4 'Key events and read notification'
 gate_todo T5 'Shell, long line and editor on the display'
-gate_todo T6 'Two clients take turns owning the display'
+gate_device T6 'Two clients take turns owning the display' t6
+rig=RED
+if BRAILLE_BROWSER="${BRAILLE_BROWSER:-$HOME/.cache/qnx-browser/chrome-headless-shell-linux64/chrome-headless-shell}" bash host/tests/run.sh "$machine" >&2; then rig=PASS; fi
+printf '| RIG | Rig A and rig B show 40 cells and send keys | %s |\n' "$rig"
 gate_todo T7 'Lost connection, bad bytes and silent display'
 exit 1
