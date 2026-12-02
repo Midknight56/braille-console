@@ -1,0 +1,2 @@
+FAIL T2: get display size (status 25)
+FAIL T6: first client takes focus (status 25)
