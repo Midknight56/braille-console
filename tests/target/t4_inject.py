@@ -4,6 +4,9 @@
 import socket
 import subprocess
 import sys
+import os
+from pathlib import Path
+os.environ["PATH"] = str(Path(__file__).resolve().parents[2] / "tools") + os.pathsep + os.environ.get("PATH", "")  # PATH_TOOLS: repo copy of qvm first
 
 
 def report(command, *data):

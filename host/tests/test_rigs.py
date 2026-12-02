@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+os.environ["PATH"] = str(Path(__file__).resolve().parents[2] / "tools") + os.pathsep + os.environ.get("PATH", "")  # PATH_TOOLS: repo copy of qvm first
 
 CELLS = list(range(38)) + [0x80, 0xFF]
 PAN_BYTES = "DISPLAY 1B 24 10 1B 24 00"

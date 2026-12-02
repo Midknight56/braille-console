@@ -18,6 +18,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "host" / "brl-view"))
 from bridge import CELL_COUNT, DISPLAY, DISPLAY_KEYS, REPLIES, ROUTING_KEY, Decoder, packet
+os.environ["PATH"] = str(Path(__file__).resolve().parents[2] / "tools") + os.pathsep + os.environ.get("PATH", "")  # PATH_TOOLS: repo copy of qvm first
 
 
 CURSOR = 0xc0

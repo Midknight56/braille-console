@@ -2,6 +2,7 @@
 # Copyright 2026 Adrian Ferguson
 # SPDX-License-Identifier: Apache-2.0
 # Run on the Linux host. MACHINE must be a name reserved for this run.
+PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/tools:$PATH"; export PATH  # repo copy of qvm first
 set -eu
 cd "$(dirname "$0")/../.."
 machine=${1:?usage: t0_skeleton.sh MACHINE}

@@ -14,6 +14,8 @@ import time
 
 from bridge import Decoder, DISPLAY, REPLIES, ROUTING_KEY, packet
 from test_rigs import command, logged, machine
+import os
+os.environ["PATH"] = str(Path(__file__).resolve().parents[2] / "tools") + os.pathsep + os.environ.get("PATH", "")  # PATH_TOOLS: repo copy of qvm first
 
 STATUS = "DEVICE 40x1 WITH IDENTITY"
 WAITING = "WAITING FOR KEY"

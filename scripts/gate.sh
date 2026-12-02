@@ -2,6 +2,7 @@
 # Copyright 2026 Adrian Ferguson
 # SPDX-License-Identifier: Apache-2.0
 # Each invocation runs T0 on a fresh guest. Pending cases keep the gate red.
+PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/tools:$PATH"; export PATH  # repo copy of qvm first
 set -u
 cd "$(dirname "$0")/.." || exit 1
 machine=${1:-brl-gate}

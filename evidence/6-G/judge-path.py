@@ -17,6 +17,7 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "host/tests"))
 from test_rigs import Browser, expect_line, logged, machine, wait_for
+os.environ["PATH"] = str(Path(__file__).resolve().parents[2] / "tools") + os.pathsep + os.environ.get("PATH", "")  # PATH_TOOLS: repo copy of qvm first
 
 DOTS = [0x13, 0x11, 0x07, 0x07, 0x15] + [0] * 35
 STOCK_QEMU = "/usr/bin/qemu-system-x86_64"

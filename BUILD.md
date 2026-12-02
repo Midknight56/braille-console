@@ -4,6 +4,8 @@ Version 0.1.0 targets QNX 8.0 on x86_64.
 
 ## Judge path. Rig B
 
+Rig B is the judge path. It uses stock QEMU and shows the dots in a browser page. Rig A below needs a QEMU build of your own with BrlAPI support, so judges can skip it.
+
 Use Ubuntu 24.04 with stock QEMU 8.2.2 and access to `/dev/kvm`. Install QNX SDP 8.0 with the `qcc` toolchain under `~/qnx800`. Put the QNX 8.0 quick start image 0.5.0 files `disk-qemu` and `ifs.bin` in `~/qsti/qemu/output`. Keep the kit and image outside this project.
 
 The host needs a C compiler, `make`, `python3`, `ssh`, `scp`, `sshpass` and a browser executable that can run without a window. Set `BRAILLE_BROWSER` to its full path if it is outside your command search path. Ports 2222 and 5556 must be free.
@@ -66,4 +68,25 @@ Read the `Braille` row in the first terminal. It lists the dots for each cell, i
 
 Type `exit` to leave the shell in the reader. Stop the driver with Ctrl+C in its guest session. Press Ctrl+A then X in the QEMU terminal. Press Ctrl+C in the reader terminal.
 
-The [display tests](host/tests/README.md) exercise both rigs. The [gate](scripts/gate.sh) lists the guest and host checks.
+The [display tests](host/tests/README.md) exercise both rigs. The [gate](scripts/gate.sh) lists the guest and host checks. Its rig A rows need that QEMU build too.
+
+## Test machines
+
+The project checks start named QNX test machines with [tools/qvm](tools/qvm). It is part of this project, so a fresh clone needs nothing else. Scripts call this copy, not one installed on the system. It needs no root and no systemd. It uses KVM when it can and runs without it when it cannot.
+
+Install these packages.
+
+```bash
+sudo apt install qemu-system-x86 qemu-utils sshpass python3-pil
+```
+
+Set `QVM_IMG` to the quick start image output folder. That folder holds `ifs.bin` and `disk-qemu`. The default is `~/qsti/qemu/output`.
+
+```bash
+export QVM_IMG=~/qsti/qemu/output
+tools/qvm up demo --serial-link
+tools/qvm list
+tools/qvm down demo
+```
+
+Machine files go to `~/qvm`. Set `QVM_STATE` to use another folder.

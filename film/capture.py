@@ -30,6 +30,7 @@ sys.path.insert(0, str(ROOT / "host/tests"))
 sys.path.insert(0, str(ROOT / "tests/target"))
 from test_rigs import Browser, command, expect_line, logged, machine, wait_for
 from t5_console import DOTS as CONSOLE_DOTS
+os.environ["PATH"] = str(Path(__file__).resolve().parents[1] / "tools") + os.pathsep + os.environ.get("PATH", "")  # PATH_TOOLS: repo copy of qvm first
 
 
 DOTS = {**CONSOLE_DOTS, "@": 0x48, "I": 0x4A}
