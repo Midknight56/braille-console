@@ -1,0 +1,17 @@
+QNX_HOST=/home/qnx/qnx800/host/linux/x86_64
+QNX_TARGET=/home/qnx/qnx800/target/qnx
+MAKEFLAGS=-I/home/qnx/qnx800/target/qnx/usr/include
+qvm: limit reached: 12 machines are up (max 10). Stop one first.
+qvm: limit reached: 10 machines are up (max 10). Stop one first.
+qvm: limit reached: 10 machines are up (max 10). Stop one first.
+qvm: limit reached: 10 machines are up (max 10). Stop one first.
+qvm: limit reached: 10 machines are up (max 10). Stop one first.
+QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
+Serial link: 127.0.0.1:22355 to /dev/ser2
+Host read identity request (2 bytes): 1B 84
+Host sent identity (18 bytes): 1B 84 42 61 75 6D 20 56 61 72 69 6F 34 30 00 00 00 00
+Host read display packet (43 bytes): 1B 01 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10 11 12 13 14 15 16 17 18 19 1A 1B 1B 1C 1D 1E 1F 20 21 22 23 24 25 80 FF
+Host read display dots (40 bytes): 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10 11 12 13 14 15 16 17 18 19 1A 1B 1C 1D 1E 1F 20 21 22 23 24 25 80 FF
+Guest read identity (18 bytes): 1B 84 42 61 75 6D 20 56 61 72 69 6F 34 30 00 00 00 00
+C3 PASS
+Test machine state: inactive
