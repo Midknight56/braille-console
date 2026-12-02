@@ -1,0 +1,1 @@
+PASS T3 build: library archive, library caller and brlsay
