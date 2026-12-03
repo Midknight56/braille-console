@@ -61,7 +61,7 @@ start_guest() {
 
 build_driver() {
     qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude -Isrc/core \
-        src/qnx/*.c src/core/baum.c src/core/tables.c -o "$work/brl-baum"
+        src/qnx/*.c src/core/baum.c src/core/tables.c -lsecpol -o "$work/brl-baum"
 }
 
 build_owner() {
