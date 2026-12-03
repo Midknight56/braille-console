@@ -23,6 +23,8 @@ The console reader shows the line under the cursor. Display keys move up and dow
 
 An app calls the library to take the display, write a line and give it back. The driver passes each key event to the app that owns the display, and to no other app. [App library](../../src/libbrl/libbrl.h) [Turn taking checks](../../evidence/6-B/t2-t6-round2.txt)
 
+One silent film of 99.00 s, eight live clips with captions. [Film](../../evidence/film/braille-console.mp4) · [Film check](../../evidence/film/check-after.txt)
+
 ## How it was built
 
 A QNX resource manager creates /dev/brl0. Device control calls report the display size and identity, set raw cells and the cursor, and pass ownership between programs. Reads deliver key events, and select and notification calls wake a waiting program. [Driver](../../src/qnx/brl_resmgr.c) [Key event checks](../../evidence/6-B/t4-after.txt)
@@ -72,13 +74,11 @@ Give a QNX device a braille display. [`codelab/give-a-qnx-device-a-braille-displ
 
 ## Video guide
 
-One silent film of 99.00 s, eight live clips with captions. [Film](../../evidence/film/braille-console.mp4) · [Film check](../../evidence/film/check-after.txt)
-
-- 0:00 A QNX console, read by touch. [Captions](../../evidence/film/captions.srt)
-- 0:10 List files. Pan along a long line. Jump to a cell. [Captions](../../evidence/film/captions.srt)
-- 0:32 An independent reader shows the same text. [Captions](../../evidence/film/captions.srt)
-- 0:40 Any app can write braille with one call. [Captions](../../evidence/film/captions.srt)
-- 0:48 The link drops. The display comes back. [Captions](../../evidence/film/captions.srt)
-- 1:01 The owner writes. The other app is refused by the security policy. [Captions](../../evidence/film/captions.srt)
-- 1:11 Turn it on. The console row appears on the display. [Captions](../../evidence/film/captions.srt)
-- 1:27 A system alarm takes the display. A key gives it back. [Captions](../../evidence/film/captions.srt)
+- 0:00 A QNX console, read by touch.
+- 0:10 List files. Pan along a long line. Jump to a cell.
+- 0:32 An independent reader shows the same text.
+- 0:40 Any app can write braille with one call.
+- 0:48 The link drops. The display comes back.
+- 1:01 The owner writes. The other app is refused by the security policy.
+- 1:11 Turn it on. The console row appears on the display.
+- 1:27 A system alarm takes the display. A key gives it back.
