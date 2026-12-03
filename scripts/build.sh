@@ -18,3 +18,6 @@ qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude -Isrc/libbrl \
 ntox86_64-ar rcs build/x86_64/libbrl.a build/x86_64/libbrl.o
 qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Isrc/libbrl \
     tools/brlsay.c build/x86_64/libbrl.a -o build/x86_64/brlsay
+qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude -Isrc/libbrl \
+    tools/brlalert.c build/x86_64/libbrl.a -lslog2parse \
+    -o build/x86_64/brlalert

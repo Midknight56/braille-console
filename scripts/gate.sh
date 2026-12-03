@@ -66,5 +66,12 @@ if ( source ~/qnx800/qnxsdp-env.sh &&
     t13=PASS
 fi
 printf '| T13 | Rig B shows 80 cells and routes and pans at that width | %s |\n' "$t13"
+t14=RED
+if bash tests/target/t14_alarm.sh --host >&2 &&
+    bash tests/target/t14_alarm.sh "${BRL_T14_MACHINE:-braille-console-g5-14}" >&2; then
+    t14=PASS
+fi
+printf '| T14 | Critical system alarm reaches all 40 cells and restores the shell | %s |\n' "$t14"
 [[ $result == PASS && $device_red == 0 && $t1 == PASS && $t3 == PASS &&
-   $t4 == PASS && $t5 == PASS && $rig == PASS && $t7 == PASS && $t8 == PASS && $t12 == PASS && $t11 == PASS && $t13 == PASS ]]
+   $t4 == PASS && $t5 == PASS && $rig == PASS && $t7 == PASS && $t8 == PASS &&
+   $t12 == PASS && $t11 == PASS && $t13 == PASS && $t14 == PASS ]]
