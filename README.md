@@ -24,7 +24,7 @@ python3 evidence/6-G/judge-path.py
 
 ## Check it
 
-- [Judge transcript](evidence/6-G/judge-path.txt) and [browser capture](evidence/6-G/brl-view.png) show the dots for `hello` and a routing key press and release.
+- [Judge transcript](evidence/6-G/judge-path.txt), run on commit 65dd0e0, and [browser capture](evidence/6-G/brl-view.png) show the dots for `hello` and a routing key press and release.
 - [Packet test](evidence/6-A/t1-after.txt) checks escape bytes and key reports. [Device test](evidence/6-B/t2-t6-round2.txt) checks raw cells and the order in which clients get the display.
 - [Text test](evidence/6-B/t3-after.txt) covers 200 cases per table. [Display tests](host/tests/evidence/6-E/rigs-after.txt) check 40 cells in each rig.
 - [Console test](evidence/6-D/t5-after.txt) shows a file listing, a long line and a saved edit made at a cell selected by a routing key.
