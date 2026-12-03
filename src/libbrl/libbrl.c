@@ -6,19 +6,37 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-static int request_focus(int fd)
+static int request(int fd, int operation)
 {
     int status;
     do {
-        status = devctl(fd, BRL_TAKE_FOCUS, NULL, 0, NULL);
+        status = devctl(fd, operation, NULL, 0, NULL);
     } while (status == EINTR);
     return status;
 }
 
-static int show_row(int fd, const char *text, size_t length)
+int brl_alarm_take(int fd)
+{
+    return request(fd, BRL_ALARM_TAKE);
+}
+
+int brl_alarm_release(int fd)
+{
+    return request(fd, BRL_ALARM_RELEASE);
+}
+
+int brl_get_columns(int fd, size_t *columns)
+{
+    return brl_profile_width(fd, columns);
+}
+
+int brl_write_text(int fd, const char *text, size_t length)
 {
     struct brl_raw_mode mode = {0};
-    int status = devctl(fd, BRL_SET_RAW, &mode, sizeof mode, NULL);
+    int status;
+    do {
+        status = devctl(fd, BRL_SET_RAW, &mode, sizeof mode, NULL);
+    } while (status == EINTR);
     if (status)
         return status;
     ssize_t written;
@@ -38,13 +56,13 @@ int brl_show_text(const char *text, size_t length)
     if (fd < 0)
         return errno;
     size_t width;
-    int status = brl_profile_width(fd, &width);
+    int status = brl_get_columns(fd, &width);
     if (!status)
-        status = request_focus(fd);
+        status = request(fd, BRL_TAKE_FOCUS);
     if (!status) {
         length = brl_text_prefix(text, length, brl_text_limit(width));
-        status = show_row(fd, text, length);
-        int release = devctl(fd, BRL_RELEASE_FOCUS, NULL, 0, NULL);
+        status = brl_write_text(fd, text, length);
+        int release = request(fd, BRL_RELEASE_FOCUS);
         if (!status)
             status = release;
     }

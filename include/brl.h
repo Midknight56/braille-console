@@ -36,5 +36,7 @@ _Static_assert(sizeof(struct brl_key_event) == 16, "key event size");
 #define BRL_SET_CURSOR    __DIOT(_DCMD_MISC, 0x93, struct brl_cursor)
 #define BRL_TAKE_FOCUS    __DION(_DCMD_MISC, 0x94)
 #define BRL_RELEASE_FOCUS __DION(_DCMD_MISC, 0x95)
+#define BRL_ALARM_TAKE    __DION(_DCMD_MISC, 0x96)
+#define BRL_ALARM_RELEASE __DION(_DCMD_MISC, 0x97)
 #endif
 #endif

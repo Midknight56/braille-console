@@ -3,22 +3,27 @@
 type default;
 type brl_driver;
 type brl_owner;
+type brl_alarm;
 
-class brl_display { use };
+class brl_display { use alarm };
 
 allow_attach brl_driver /dev/brl0;
-allow { brl_owner default } brl_driver:channel connect;
-allow brl_owner brl_driver:brl_display use;
+allow { brl_owner brl_alarm default } brl_driver:channel connect;
+allow { brl_owner brl_alarm } brl_driver:brl_display use;
+allow brl_alarm brl_driver:brl_display alarm;
+allow brl_alarm default:channel connect;
 default_spawn_type brl_owner default;
 
 allow brl_driver self:channel connect;
 allow brl_driver self:ability { prot_exec public_channel };
-allow brl_owner self:ability { nonroot prot_exec fork spawn session };
+# The console shell enters the default type when it executes.
+allow brl_owner self:ability { nonroot prot_exec fork spawn session settypeid:default };
+allow brl_alarm self:ability { prot_exec };
 allow default self:ability { nonroot prot_exec fork spawn };
 
 # The guest launcher runs as root. Test clients run with the same ordinary user ID.
 allow default self:ability {
-    settypeid:default,brl_driver,brl_owner
+    settypeid:default,brl_driver,brl_owner,brl_alarm
     spawn_setuid:65534
     spawn_setgid:65534
     wait

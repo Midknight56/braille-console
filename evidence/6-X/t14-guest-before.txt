@@ -1,0 +1,12 @@
+QNX_HOST=/home/qnx/qnx800/host/linux/x86_64
+QNX_TARGET=/home/qnx/qnx800/target/qnx
+MAKEFLAGS=-I/home/qnx/qnx800/target/qnx/usr/include
+tests/target/t14_writer.c: In function 'main':
+tests/target/t14_writer.c:117:20: error: implicit declaration of function 'brl_alarm_take' [-Werror=implicit-function-declaration]
+  117 |         int take = brl_alarm_take(fd);
+      |                    ^~~~~~~~~~~~~~
+tests/target/t14_writer.c:118:23: error: implicit declaration of function 'brl_alarm_release' [-Werror=implicit-function-declaration]
+  118 |         int release = brl_alarm_release(fd);
+      |                       ^~~~~~~~~~~~~~~~~
+cc1: all warnings being treated as errors
+Exit 1

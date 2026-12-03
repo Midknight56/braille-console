@@ -1,0 +1,1 @@
+PASS alarm host. Severity and row clipping, including UTF-8.

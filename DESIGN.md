@@ -40,6 +40,8 @@ The [security policy](policy/brl.policy) gives the driver type the right to regi
 
 Load the policy before starting the driver. The driver reads the system policy file by default. Use `-P` to give it a different path to the loaded policy. Restart the driver after changing the policy. With no policy loaded, the usual focus rules apply.
 
+The alarm watcher `brlalert` reads new system log entries through `slog2_parse_all`. It shows critical entries by default and can watch one named set of log buffers. The alarm type has permission to take the display through libbrl. With no policy loaded, only root can take it. The driver holds the shell's latest row in memory and sends keys to the watcher during the alarm. A key press, a time limit, or the watcher closing restores the shell row. Set the watcher and driver above the unit's busy loops so both can run while those loops occupy every CPU. Raising the watcher alone still leaves it waiting for the driver.
+
 ## Key codes
 
 | Input | Code |
