@@ -29,7 +29,7 @@ A QNX resource manager creates /dev/brl0. Device control calls report the displa
 
 The driver speaks the display's packet protocol over a QNX serial port. Separate host code checks the packets, the escape bytes and the key reports. Text becomes braille cells through two tables. [Packets](../../src/core/baum.c) [Tables](../../src/core/tables.c)
 
-The browser display connects to the same serial port from the host. It draws the 40 cells and sends display keys and routing keys back. [Browser display](../../host/brl-view/display.js)
+The browser display connects to the same serial port from the host. It draws the 40 cells and sends display keys and routing keys back. [Browser display](../../host/brl-view/display.js) · [Bridge](../../host/brl-view/bridge.py)
 
 ## Challenges
 
