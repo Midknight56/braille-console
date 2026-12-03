@@ -1,3 +1,6 @@
 {
-  "gate_table": "../gate/gate-2026-12-02.md"
+  "asciicast": "raw/policy.cast",
+  "browser_frames": "raw/06-gate",
+  "start": -0.317042,
+  "duration": 10
 }

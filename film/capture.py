@@ -1,6 +1,6 @@
 # Copyright 2026 Adrian Ferguson
 # SPDX-License-Identifier: Apache-2.0
-"""Record the live film and add the published gate table."""
+"""Record the live terminal and display together."""
 
 import argparse
 from contextlib import ExitStack, contextmanager
@@ -17,7 +17,7 @@ import sys
 import tempfile
 from threading import RLock
 
-from check import BANNED, OUTPUT, check
+from check import BANNED, OUTPUT, OWNER_ROW, OWNER_WRITE, POLICY_LOADED, PROMPT, REFUSAL, check
 from record import BrowserFrames, Terminal
 from render import VIEWPORT, render
 
@@ -30,13 +30,32 @@ from t5_console import DOTS as CONSOLE_DOTS
 
 
 DOTS = {**CONSOLE_DOTS, "@": 0x48, "I": 0x4A}
-PROMPT = "qnxuser@qnx> "
 LOG = "power module ready. card reader online. service waiting for card."
 EDIT = "start card reader service"
 READER_TEXT = "service ready"
 DIRECTORY = "/tmp/film-console"
-GATE = ROOT / "evidence/gate/gate-2026-12-02.md"
-DURATIONS = {"01-console": 10, "02-route": 22, "03-reader": 8, "04-app": 8, "05-reconnect": 13}
+POLICY_DIR = "/tmp/film-policy"
+DURATIONS = {"01-console": 10, "02-route": 22, "03-reader": 8, "04-app": 8,
+             "05-reconnect": 13, "06-gate": 10}
+POLICY_SCENE = f"""#!/bin/sh
+# Copyright 2026 Adrian Ferguson
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+cd {POLICY_DIR}
+policy=$PWD/display.policy
+test "$(secpol -Q)" = 'policy id:0'
+test ! -e /dev/brl0
+secpolpush "$policy"
+on -d -S "$policy" -T brl_driver ./display -P "$policy" </dev/null >driver.log 2>&1
+waitfor /dev/brl0 5
+echo '{POLICY_LOADED}'
+sleep 2
+on -S "$policy" -T brl_owner -u 65534:65534 ./brlsay '{OWNER_ROW}'
+echo '{OWNER_WRITE}'
+sleep 2
+on -S "$policy" -T default -u 65534:65534 ./write-check blocked
+echo '{REFUSAL}'
+"""
 
 
 def cells(text, cursor=None, offset=0):
@@ -197,11 +216,11 @@ def console_clips(captures, guest):
     display = captures.display
     terminal = Terminal(captures.raw / "console.cast")
     with ExitStack() as session:
+        session.enter_context(terminal.open(guest.terminal("brlterm")))
+        wait_for(lambda: any(line.startswith(PROMPT) for line in terminal.lines()),
+                 "Guest prompt did not reach the terminal")
+        display.expect(PROMPT, len(PROMPT))
         with captures.take("01-console", terminal) as camera:
-            session.enter_context(terminal.open(guest.terminal("brlterm")))
-            wait_for(lambda: any(line.startswith(PROMPT) for line in terminal.lines()),
-                     "Guest prompt did not reach the terminal")
-            display.expect(PROMPT, len(PROMPT))
             camera.at(1.4)
             terminal.send("uname -a\r")
             wait_for(lambda: any(line.startswith("QNX ") for line in terminal.lines()),
@@ -312,28 +331,80 @@ def app_clips(captures, guest, bridge):
     print("PASS Bridge stopped and restarted. The next row matches all 40 cells.", flush=True)
 
 
+def install_policy_scene(guest, work):
+    policy = work / "display.policy"
+    probe = work / "write-check"
+    scene = work / "scene.sh"
+    scene.write_text(POLICY_SCENE, encoding="utf-8")
+    command("secpolcompile", "-m", "-p", "1806", "-o", policy, ROOT / "policy/brl.policy")
+    command("qcc", "-Vgcc_ntox86_64", "-std=gnu11", "-Wall", "-Wextra", "-Werror",
+            "-Iinclude", ROOT / "tests/target/t8_client.c", "-o", probe)
+    driver = work / "display"
+    shutil.copy2(guest.programs / "brl-baum", driver)
+    guest.ssh(f"mkdir -m 0755 {POLICY_DIR}")
+    command("qvm", "put", guest.name, policy, probe, scene, driver, guest.programs / "brlsay",
+            POLICY_DIR)
+    command("qvm", "sudo", guest.name,
+            f"chown 0 {POLICY_DIR} {POLICY_DIR}/* && chmod go-w {POLICY_DIR} {POLICY_DIR}/*")
+
+
+def policy_clip(captures, guest):
+    display = captures.display
+    display.expect("")
+    terminal = Terminal(captures.raw / "policy.cast")
+    with captures.take("06-gate", terminal) as camera:
+        with terminal.open(["qvm", "sudo", guest.name, f"sh {POLICY_DIR}/scene.sh"]):
+            wait_for(lambda: any(line.rstrip() == POLICY_LOADED for line in terminal.lines()),
+                     "Display policy load was not visible")
+            display.expect(OWNER_ROW)
+            wait_for(lambda: any(line.rstrip() == REFUSAL for line in terminal.lines()),
+                     "Write refusal was not visible")
+            terminal.wait()
+        camera.at(DURATIONS["06-gate"])
+        if display.cells() != cells(OWNER_ROW):
+            raise RuntimeError("Browser row changed after the refused write")
+    print("PASS The owner row reached all 40 cells and stayed after the refused write.", flush=True)
+
+
+@contextmanager
+def film_page(browser, work, bridge):
+    try:
+        with FilmBrowser(browser, work).open(bridge.start()) as page:
+            width, height = VIEWPORT
+            page.request("Emulation.setDeviceMetricsOverride",
+                         {"width": width, "height": height, "deviceScaleFactor": 1,
+                          "mobile": False}, page.session)
+            page.request("Emulation.setScrollbarsHidden", {"hidden": True}, page.session)
+            display = Display(page)
+            display.link("Serial port connected")
+            yield display
+    finally:
+        bridge.stop()
+
+
 def live_clips(build, work, output, prefix, browser):
     with machine(f"{prefix}-1", "--serial-link", "--qemu", "/usr/bin/qemu-system-x86_64"):
         guest = Guest(f"{prefix}-1", build)
         guest.install()
         guest.prepare_console()
         bridge = Bridge(work, guest.ports["serial_link_tcp"])
-        try:
-            with FilmBrowser(browser, work).open(bridge.start()) as page:
-                width, height = VIEWPORT
-                page.request("Emulation.setDeviceMetricsOverride",
-                             {"width": width, "height": height, "deviceScaleFactor": 1,
-                              "mobile": False}, page.session)
-                page.request("Emulation.setScrollbarsHidden", {"hidden": True}, page.session)
-                captures = Captures(output, Display(page))
-                captures.display.link("Serial port connected")
-                console_clips(captures, guest)
-                with independent_reader(work, build, f"{prefix}-2") as independent:
-                    reader_clip(captures, guest, independent)
-                app_clips(captures, guest, bridge)
-                captures.save()
-        finally:
-            bridge.stop()
+        with film_page(browser, work, bridge) as display:
+            captures = Captures(output, display)
+            console_clips(captures, guest)
+            with independent_reader(work, build, f"{prefix}-2") as independent:
+                reader_clip(captures, guest, independent)
+            app_clips(captures, guest, bridge)
+
+    policy_work = work / "policy"
+    policy_work.mkdir()
+    with machine(f"{prefix}-3", "--serial-link", "--qemu", "/usr/bin/qemu-system-x86_64"):
+        guest = Guest(f"{prefix}-3", build)
+        install_policy_scene(guest, policy_work)
+        bridge = Bridge(policy_work, guest.ports["serial_link_tcp"])
+        with film_page(browser, policy_work, bridge) as display:
+            captures.display = display
+            policy_clip(captures, guest)
+    captures.save()
 
 
 def interrupt(_signal, _frame):
@@ -354,7 +425,7 @@ def main():
         output = work / "evidence"
         output.mkdir()
         live_clips(args.build, work, output, args.prefix, browser)
-        render(output, GATE, work)
+        render(output, work)
         check(output)
         shutil.copytree(output, OUTPUT, dirs_exist_ok=True)
 

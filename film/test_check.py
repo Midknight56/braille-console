@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from check import check
+from check import CLIPS, check, check_sources
 
 
 class SourceTests(unittest.TestCase):
@@ -49,6 +49,54 @@ class SourceTests(unittest.TestCase):
         self.write_source("QNX console")
         with self.assertRaisesRegex(ValueError, r"01-console.*missing browser frames"):
             check(self.output)
+
+    def write_live_bundle(self, opening=0, refusal=4, changed=False):
+        for stem in CLIPS:
+            folder = self.raw / stem
+            folder.mkdir()
+            cast = self.raw / f"{stem}.cast"
+            frames = [[0, "0000.png"], [8, "0000.png"]]
+            events = [[opening, "o", "qnxuser@qnx> "]]
+            if stem == CLIPS[-1]:
+                events = [[1, "o", "Display policy loaded.\r\n"],
+                          [2, "o", "Owner wrote: service ready\r\n"],
+                          [refusal, "o", "Other app write: EPERM\r\n"]]
+                frames = [[0, "0000.png"], [2.5, "0001.png"],
+                          [8, "0002.png" if changed else "0001.png"]]
+            cast.write_text("\n".join(map(json.dumps, [
+                {"version": 2, "width": 80, "height": 24}, *events,
+            ])) + "\n", encoding="utf-8")
+            for _, name in frames:
+                (folder / name).touch()
+            (folder / "frames.json").write_text(json.dumps(frames), encoding="utf-8")
+            source = self.output / f"{stem}.source.json"
+            source.write_text(json.dumps({
+                "asciicast": f"raw/{stem}.cast",
+                "browser_frames": f"raw/{stem}",
+                "start": 0,
+                "duration": 8,
+            }), encoding="utf-8")
+
+    def test_all_clips_require_live_sources(self):
+        self.write_live_bundle()
+        (self.output / f"{CLIPS[-1]}.source.json").write_text('{"gate_table": "gate.md"}\n')
+        with self.assertRaisesRegex(ValueError, r"06-.*missing live source"):
+            check_sources(self.output)
+
+    def test_console_opens_on_the_live_prompt(self):
+        self.write_live_bundle(opening=1)
+        with self.assertRaisesRegex(ValueError, r"01-console.*first second"):
+            check_sources(self.output)
+
+    def test_refusal_stays_visible_for_three_seconds(self):
+        self.write_live_bundle(refusal=6)
+        with self.assertRaisesRegex(ValueError, r"06-.*three seconds"):
+            check_sources(self.output)
+
+    def test_browser_row_stays_visible_after_refusal(self):
+        self.write_live_bundle(changed=True)
+        with self.assertRaisesRegex(ValueError, r"06-.*browser changed"):
+            check_sources(self.output)
 
 
 if __name__ == "__main__":

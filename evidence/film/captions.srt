@@ -19,5 +19,5 @@ Any app can write braille with one call.
 The link drops. The display comes back.
 
 6
-00:01:01,000 --> 00:01:10,000
-Every test passes on a fresh boot.
+00:01:01,000 --> 00:01:11,000
+The owner writes. The other app is refused.

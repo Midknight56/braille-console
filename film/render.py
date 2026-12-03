@@ -6,7 +6,6 @@ from decimal import Decimal
 from functools import cache
 import json
 from pathlib import Path
-import re
 import subprocess
 
 from PIL import Image, ImageDraw, ImageFont
@@ -30,19 +29,8 @@ TITLES = (
     "Read the same row twice",
     "Write from an app",
     "Restore the serial link",
-    "The full test gate",
+    "Who may write the display",
 )
-GATE_LABELS = {
-    "T0": "Read three raw cells",
-    "T1": "Packets and key decoding",
-    "T2": "Raw writes and device identity",
-    "T3": "200 text cases through the independent reader",
-    "T4": "Key events and read notification",
-    "T5": "Shell, long line and editor on the display",
-    "T6": "Two clients take turns owning the display",
-    "RIG": "Both displays show 40 cells and send keys",
-    "T7": "Lost connection, bad bytes and silent display",
-}
 
 
 @cache
@@ -73,7 +61,7 @@ def terminal_frame(base, stem, lines, cursor, screenshot):
         canvas.paste(image, (986, 158))
 
     reader = stem == "03-reader"
-    mono = font("SansMono", 35 if reader else 18)
+    mono = font("SansMono", 30 if stem == "06-gate" else 35 if reader else 18)
     step = 31
     for row, line in enumerate(lines):
         draw.text((70, 169 + row * step), line, fill=TEXT, font=mono)
@@ -118,28 +106,6 @@ def live_frames(output, stem, index, work):
     return scenes, duration
 
 
-def gate_frame(gate, index, work):
-    rows = re.findall(r"^\| (\w+) \| [^\n|]+ \| (PASS|RED) \|$",
-                      gate.read_text(encoding="utf-8"), re.M)
-    if rows != [(name, "PASS") for name in GATE_LABELS]:
-        raise ValueError("A complete passing gate table is required")
-    image = canvas_for(index)
-    draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((50, 145, 1870, 941), radius=14, fill=PANEL, outline=EDGE, width=2)
-    label_font = font("Sans-Bold", 28)
-    for x, label in ((115, "Test"), (280, "Checks"), (1610, "Result")):
-        draw.text((x, 194), label, fill=MINT, font=label_font)
-    for number, (test, status) in enumerate(rows):
-        top = 244 + number * 72
-        draw.line((110, top, 1805, top), fill=EDGE, width=2)
-        draw.text((115, top + 14), test, fill=TEXT, font=font("SansMono", 30))
-        draw.text((280, top + 14), GATE_LABELS[test], fill=TEXT, font=font("Sans", 30))
-        draw.text((1610, top + 14), status, fill=MINT, font=label_font)
-    path = work / "06-gate.png"
-    image.save(path)
-    return [(path, 0)], 9
-
-
 def encode(work, stem, scenes, duration, clip):
     ends = [start for _, start in scenes[1:]] + [duration * 30]
     entries = [f"file {path.name}\noption framerate 30\nduration {(end - start) / 30:.9f}\n"
@@ -155,16 +121,10 @@ def encode(work, stem, scenes, duration, clip):
     )
 
 
-def render(output, gate, work):
+def render(output, work):
     durations = []
     for index, stem in enumerate(CLIPS):
-        if stem == "06-gate":
-            scenes, duration = gate_frame(gate, index, work)
-            (output / f"{stem}.source.json").write_text(
-                json.dumps({"gate_table": f"../gate/{gate.name}"}, indent=2) + "\n", encoding="utf-8",
-            )
-        else:
-            scenes, duration = live_frames(output, stem, index, work)
+        scenes, duration = live_frames(output, stem, index, work)
         clip = output / f"{stem}.mp4"
         encode(work, stem, scenes, duration, clip)
         if stem in STILLS:
