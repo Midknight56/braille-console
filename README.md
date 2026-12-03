@@ -30,7 +30,7 @@ python3 evidence/6-G/judge-path.py
 - [Console test](evidence/6-D/t5-after.txt) shows a file listing, a long line and a saved edit made at a cell selected by a routing key.
 - [Fault test](evidence/6-F/t7-after.txt) covers bad bytes, a silent display, removal during use and reconnection. The next row arrives with all 40 cells.
 - [Entry gate, 3 runs](evidence/gate/gate-3-runs-2026-12-03.md) shows all 13 rows pass in each run on commit f9ab429, including the display owner policy (T8), latency under load (T11), cold boot (T12) and the second display profile (T13).
-- [Film](evidence/film/braille-console.mp4): one silent film of 87.00 s, seven live clips. Each cell on the page shows its letter. [Film check](evidence/film/check-after.txt)
+- [Film](evidence/film/braille-console.mp4): one silent film of 99.00 s, eight live clips. Each cell on the page shows its letter. [Film check](evidence/film/check-after.txt)
 - [Cold boot run](evidence/6-U/t12-boot.txt) shows the console row on all 40 cells after power on, with no SSH command sent. [Boot clip](evidence/film/07-boot.mp4)
 - [Alarm run](evidence/6-X/t14-alarm.txt) shows 200 of 200 critical system log alarms on all 40 cells and the shell row restored after each.
 
