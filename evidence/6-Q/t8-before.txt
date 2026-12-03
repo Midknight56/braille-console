@@ -1,0 +1,8 @@
+PASS policy ID zero keeps existing access
+FAIL policy loaded after startup denies access: status 0 expected 1, checks 0 expected 0
+FAIL active policy without permission denies access: status 0 expected 1, checks 0 expected 0
+FAIL owner type allowed: status 0 expected 0, checks 0 expected 1
+FAIL default type denied: status 0 expected 1, checks 0 expected 1
+FAIL permission errors deny access: status 0 expected 1, checks 0 expected 1
+FAIL policy query errors deny access: status 0 expected 1, checks 0 expected 0
+FAIL replacement policy denies access until restart: status 0 expected 1, checks 0 expected 0

@@ -1,0 +1,2 @@
+PASS T8 build. Policy, driver and clients compiled.
+PASS shell syntax for the host scripts.

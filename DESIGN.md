@@ -26,6 +26,12 @@ Rig A sends the cells through the Baum device in QEMU to BRLTTY. It provides an 
 | `write` | The owner replaces one row. A nonempty write from another client gets `EACCES`. An oversized row gets `EMSGSIZE`. An empty write leaves the row alone. |
 | `read` | Returns whole 16 byte key events. Each includes a type, code, press flag and time of receipt. A buffer smaller than one event gets `EINVAL`. A nonblocking read with no event gets `EAGAIN`. |
 
+## Who may write the display
+
+The [security policy](policy/brl.policy) gives the driver type the right to register `/dev/brl0`. Start `brlterm`, `brlsay` and trusted apps that use `libbrl` with the owner type. The driver checks the type of the process that sent each request. Other types get `EPERM` when they ask for focus, write cells or read keys. A denied write leaves the row alone. An owner still needs focus to use the display.
+
+Load the policy before starting the driver. The driver reads the system policy file by default. Use `-P` to give it a different path to the loaded policy. Restart the driver after changing the policy. With no policy loaded, the usual focus rules apply.
+
 ## Key codes
 
 | Input | Code |

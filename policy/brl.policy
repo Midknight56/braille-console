@@ -1,0 +1,25 @@
+# Copyright 2026 Adrian Ferguson
+# SPDX-License-Identifier: Apache-2.0
+type default;
+type brl_driver;
+type brl_owner;
+
+class brl_display { use };
+
+allow_attach brl_driver /dev/brl0;
+allow { brl_owner default } brl_driver:channel connect;
+allow brl_owner brl_driver:brl_display use;
+default_spawn_type brl_owner default;
+
+allow brl_driver self:channel connect;
+allow brl_driver self:ability { prot_exec public_channel };
+allow brl_owner self:ability { nonroot prot_exec fork spawn session };
+allow default self:ability { nonroot prot_exec fork spawn };
+
+# The guest launcher runs as root. Test clients run with the same ordinary user ID.
+allow default self:ability {
+    settypeid:default,brl_driver,brl_owner
+    spawn_setuid:65534
+    spawn_setgid:65534
+    wait
+};
