@@ -15,14 +15,21 @@ ESC = 0x1B
 ESC_BYTE = bytes([ESC])
 CELL_COUNT = 40
 DISPLAY = 0x01
-DISPLAY_80 = 0xF0
 DISPLAY_KEYS = 0x24
 ROUTING_KEY = 0x27
 
-# The 40 cell profile uses the Baum command. Rig B adds a command for 80 cells.
-ROWS = {DISPLAY: CELL_COUNT, DISPLAY_80: 80}
-REQUESTS = {**ROWS, 0x05: 0, 0x08: 0, 0x12: 2, 0x15: 1, 0x84: 0, 0x8A: 0}
+# A Baum display row carries no length: the display knows its own cell count.
+# Rig B plays a 40 or an 80 cell Vario, chosen with --cells.
+REQUESTS = {DISPLAY: CELL_COUNT, 0x05: 0, 0x08: 0, 0x12: 2, 0x15: 1, 0x84: 0, 0x8A: 0}
 REPLIES = {0x05: b"\x01", 0x84: b"Baum Vario40".ljust(16, b"\0"), 0x8A: b"00000000"}
+
+
+def use_cells(count):
+    """Play a display of this many cells: rows of that length and a matching identity."""
+    global CELL_COUNT
+    CELL_COUNT = count
+    REQUESTS[DISPLAY] = count
+    REPLIES[0x84] = f"Baum Vario{count}".encode().ljust(16, b"\0")
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/display.css": ("display.css", "text/css; charset=utf-8"),
@@ -105,7 +112,7 @@ class SerialLink:
                 with self.lock:
                     if self.peer is not peer:
                         return
-                    if code in ROWS:
+                    if code == DISPLAY:
                         self.cells = payload
                     elif code in REPLIES:
                         peer.sendall(packet(code, REPLIES[code]))
@@ -195,7 +202,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial-port", type=int, default=5556)
     parser.add_argument("--http-port", type=int, default=8765)
+    parser.add_argument("--cells", type=int, choices=(40, 80), default=40,
+                        help="Cell count of the display Rig B plays")
     args = parser.parse_args()
+    use_cells(args.cells)
     if not 1 <= args.serial_port <= 65535 or not 0 <= args.http_port <= 65535:
         parser.error("Invalid local port")
     root = Path(__file__).resolve().parent

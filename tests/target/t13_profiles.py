@@ -92,7 +92,7 @@ def run(name, browser, work):
             raise RuntimeError("Rig B serial port missing")
         bridge_log = work / "bridge"
         with logged(bridge_log, sys.executable, "-B", str(RIG_B), "--serial-port", port[1],
-                    "--http-port", "0") as bridge:
+                    "--http-port", "0", "--cells", "80") as bridge:
             url = expect_line(bridge_log, r"^OPEN (\S+)$", "Bridge did not start", bridge)[1]
             with Browser(browser, work).open(url) as page:
                 wait_for(lambda: page.evaluate("document.querySelector('#connection.connected') !== null"),

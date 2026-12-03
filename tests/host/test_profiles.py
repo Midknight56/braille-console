@@ -7,14 +7,17 @@ import bridge
 
 
 class Profiles(unittest.TestCase):
-    def test_framed_widths(self):
-        row40 = bytes(range(40))
+    def tearDown(self):
+        bridge.use_cells(40)
+
+    def test_80_cell_display_uses_the_baum_row_command(self):
+        bridge.use_cells(80)
         row80 = bytes(range(80))
-        stream = bridge.packet(0x01, row40) + bridge.packet(0xF0, row80)
-        stream += bridge.packet(0x01, row40)
+        stream = bridge.packet(0x01, row80) * 2
         decoder = bridge.Decoder()
         rows = [frame for byte in stream for frame in decoder.feed(bytes([byte]))]
-        self.assertEqual(rows, [(0x01, row40), (0xF0, row80), (0x01, row40)])
+        self.assertEqual(rows, [(0x01, row80), (0x01, row80)])
+        self.assertEqual(bridge.REPLIES[0x84][:12], b"Baum Vario80")
 
     def test_routing_follows_last_row(self):
         link = bridge.SerialLink(0)
@@ -26,7 +29,8 @@ class Profiles(unittest.TestCase):
         link.peer = peer
         with self.assertRaises(ValueError):
             link.press(bridge.ROUTING_KEY, 41)
-        serial.sendall(bridge.packet(0xF0, bytes(range(80))))
+        bridge.use_cells(80)
+        serial.sendall(bridge.packet(0x01, bytes(range(80))))
         serial.shutdown(socket.SHUT_WR)
         link.read(peer)
         self.assertEqual(link.snapshot()["cells"], list(range(80)))

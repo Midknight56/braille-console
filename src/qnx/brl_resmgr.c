@@ -32,7 +32,6 @@ struct display_client;
 enum {
     MAX_DISPLAY_WIDTH = 80,
     /* Rig B uses a distinct command so either row length is unambiguous. */
-    RIG_B_DISPLAY_80 = 0xf0,
     SERIAL_SILENCE_NS = 500000000,
     ROW_REFRESH_NS = 50000000,
     TIMER_TICK_NS = 10000000
@@ -586,8 +585,6 @@ static int display_write(resmgr_context_t *ctp, io_write_t *msg, struct display_
         size_t size = baum_encode_display(cells, display_width, wire, sizeof wire);
         if (!size)
             return EIO;
-        if (display_width == BRL_WIDTH_80)
-            wire[1] = RIG_B_DISPLAY_80;
         uint64_t now = monotonic_ns();
         if (!now)
             return errno;
