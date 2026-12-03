@@ -108,6 +108,16 @@ Run `bash scripts/boot-install.sh demo --disable` on the running guest to skip t
 
 Run `bash tests/target/t12_boot.sh` in Ubuntu to check that all 40 cells appear within 12 seconds. It opens the serial display before power on and sends no SSH commands during the check. Run `bash film/make.sh boot` to record the local prompt and display together. [Boot clip](evidence/film/07-boot.mp4)
 
+## Run the whole gate
+
+Run the gate three times on fresh machines from a clean tree. It writes `evidence/gate/gate-3-runs-<date>.md` and one table per run.
+
+```bash
+bash scripts/gate3.sh
+```
+
+Rows T0, T2, T3 and RIG need rig A, the QEMU build with BrlAPI support described above. Every other row uses rig B and stock QEMU. [Gate rows](scripts/gate.sh)
+
 ## Real displays
 
 We have not run the driver on a physical display. These are the facts a technician needs to try one. [Sources](docs/research/REAL-DISPLAYS.md)

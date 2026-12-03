@@ -1,6 +1,6 @@
 .............
 ----------------------------------------------------------------------
-Ran 13 tests in 0.062s
+Ran 13 tests in 0.072s
 
 OK
 PASS 01-console. Timed terminal and browser sources.
@@ -62,8 +62,12 @@ PASS 8 exact caption blocks match the clip boundaries.
 PASS braille-console.mp4. 99.00 s. Silent. Clip openings and caption times match.
 PASS 01-console.png at 5 s. 1920 x 1080. 317517 bytes.
 PASS 02-route.png at 18 s. 1920 x 1080. 294409 bytes.
+PASS 03-reader.png at 6 s. 1920 x 1080. 293966 bytes.
+PASS 04-app.png at 6 s. 1920 x 1080. 282914 bytes.
+PASS 05-reconnect.png at 9 s. 1920 x 1080. 284734 bytes.
 PASS 06-gate.png at 8 s. 1920 x 1080. 334523 bytes.
+PASS 07-boot.png at 12 s. 1920 x 1080. 289911 bytes.
 PASS 08-alarm.png at 5 s. 1920 x 1080. 335349 bytes.
 PASS 100 frames at 2 s intervals. No blocked words found.
 PASS Clip 08 shows the shell, alarm, routing key and restored shell.
-PASS 8 silent clips and 4 stills. Total 99.00 s.
+PASS 8 silent clips and 8 stills. Total 99.00 s.

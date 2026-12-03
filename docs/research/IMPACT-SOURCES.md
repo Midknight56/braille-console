@@ -50,3 +50,7 @@ Table 1, "With VI" column:
 These are the people most likely to service embedded equipment: 35,640 engineering graduates and 30,733 computer, mathematics and statistics graduates with visual impairments in the US.
 
 Note on the braille reader study above: Ryles published it in 1996, and the NFB report that quotes it is from 2009.
+
+## Braille on plant or vehicle equipment
+
+We have no sourced case of a braille display used to service plant or vehicle equipment. The field technician is the user we designed for, not a measured group.

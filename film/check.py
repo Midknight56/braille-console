@@ -30,7 +30,8 @@ CAPTIONS = (
     "Turn it on. The console row appears on the display.",
     "A system alarm takes the display. A key gives it back.",
 )
-STILLS = {"01-console": 5, "02-route": 18, "06-gate": 8, "08-alarm": 5}
+STILLS = {"01-console": 5, "02-route": 18, "03-reader": 6, "04-app": 6, "05-reconnect": 9, "06-gate": 8,
+          "07-boot": 12, "08-alarm": 5}
 PROMPT = "qnxuser@qnx> "
 POLICY_LOADED = "Display policy loaded."
 OWNER_ROW = "service ready"
