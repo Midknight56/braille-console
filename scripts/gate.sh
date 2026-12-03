@@ -54,5 +54,11 @@ if bash tests/target/t12_boot.sh "${BRL_T12_MACHINE:-braille-console-g2-12}" >&2
     t12=PASS
 fi
 printf '| T12 | Cold boot console row on rig B | %s |\n' "$t12"
+t11=RED
+if bash tests/target/t11_latency.sh --host >&2 &&
+    bash tests/target/t11_latency.sh "$machine" >&2; then
+    t11=PASS
+fi
+printf '| T11 | Routing key to cells under load | %s |\n' "$t11"
 [[ $result == PASS && $device_red == 0 && $t1 == PASS && $t3 == PASS &&
-   $t4 == PASS && $t5 == PASS && $rig == PASS && $t7 == PASS && $t8 == PASS && $t12 == PASS ]]
+   $t4 == PASS && $t5 == PASS && $rig == PASS && $t7 == PASS && $t8 == PASS && $t12 == PASS && $t11 == PASS ]]
