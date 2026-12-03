@@ -124,7 +124,7 @@ def main():
         parser.error("Set BRAILLE_BROWSER to the path of a browser executable")
     os.chdir(ROOT)
     commit = run("git", "rev-parse", "--short", "HEAD").strip()
-    print(f"Commit {commit}" + (" with uncommitted changes" if run("git", "status", "--porcelain", "--untracked-files=no").strip() else ""))
+    print(f"Commit {commit}" + (" with uncommitted changes" if run("git", "-c", "core.autocrlf=true", "status", "--porcelain", "--untracked-files=no").strip() else ""))
     print(run(STOCK_QEMU, "--version").splitlines()[0])
     print(run("bash", "-c", 'source ~/qnx800/qnxsdp-env.sh && scripts/build.sh').strip())
     with tempfile.TemporaryDirectory(prefix="braille-judge-") as directory:
