@@ -49,5 +49,10 @@ if bash tests/host/test_policy.sh >&2 &&
     bash tests/target/t8_policy.sh "${BRL_T8_MACHINE:-braille-console-g1-8}" >&2; then t8=PASS
 fi
 printf '| T8 | Display owner policy on rig B | %s |\n' "$t8"
+t12=RED
+if bash tests/target/t12_boot.sh "${BRL_T12_MACHINE:-braille-console-g2-12}" >&2; then
+    t12=PASS
+fi
+printf '| T12 | Cold boot console row on rig B | %s |\n' "$t12"
 [[ $result == PASS && $device_red == 0 && $t1 == PASS && $t3 == PASS &&
-   $t4 == PASS && $t5 == PASS && $rig == PASS && $t7 == PASS && $t8 == PASS ]]
+   $t4 == PASS && $t5 == PASS && $rig == PASS && $t7 == PASS && $t8 == PASS && $t12 == PASS ]]

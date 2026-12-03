@@ -104,7 +104,7 @@ def first_row(read_cells, start):
         cells = bytes(read_cells())
         seconds = monotonic() - start
         if seconds <= BOOT_LIMIT and cells == PROMPT_CELLS:
-            print(f"PASS T12. Our 40 cell console row appeared {seconds:.2f} s after power on.")
+            print(f"PASS T12. Our 40 cell console row appeared within the {BOOT_LIMIT} s limit after power on, with no one logged in.")
             return seconds
         sleep(0.03)
     raise RuntimeError(f"T12 expected the 40 cells of {PROMPT.strip()!r}. No matching startup row.")
