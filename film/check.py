@@ -18,7 +18,8 @@ from fractions import Fraction
 
 OUTPUT = Path(__file__).resolve().parents[1] / "evidence/film"
 JOINED = "braille-console.mp4"
-CLIPS = ("01-console", "02-route", "03-reader", "04-app", "05-reconnect", "06-gate", "07-boot")
+CLIPS = ("01-console", "02-route", "03-reader", "04-app", "05-reconnect", "06-gate", "07-boot",
+         "08-alarm")
 CAPTIONS = (
     "A QNX console, read by touch.",
     "List files. Pan along a long line. Jump to a cell.",
@@ -27,8 +28,9 @@ CAPTIONS = (
     "The link drops. The display comes back.",
     "The owner writes. The other app is refused.",
     "Turn it on. The console row appears on the display.",
+    "A system alarm takes the display. A key gives it back.",
 )
-STILLS = {"01-console": 5, "02-route": 18, "06-gate": 8}
+STILLS = {"01-console": 5, "02-route": 18, "06-gate": 8, "08-alarm": 5}
 PROMPT = "qnxuser@qnx> "
 POLICY_LOADED = "Display policy loaded."
 OWNER_ROW = "service ready"
@@ -36,6 +38,11 @@ OWNER_WRITE = f"Owner wrote: {OWNER_ROW}"
 REFUSAL = "Other app write: EPERM"
 BOOT_START = "Power on requested. Watching the local console."
 BOOT_PROMPT = "console ready> "
+ALARM_WAIT = "Watching the system log."
+ALARM_LOGGED = "Critical log entry written."
+ALARM_MESSAGE = "check water pressure"
+ALARM_SHELL = "console ready"
+ALARM_KEY = "Routing key 3 sent."
 BANNED = re.compile(
     r"qnx\s+braille|baum|vario|brltty|qemu|simulated|test\s+rig|fake|virtual|sample|dummy|mock", re.I
 )
@@ -108,6 +115,17 @@ def check_boot_scene(events, frames, start, duration):
         raise ValueError("boot prompt must stay on screen for three seconds")
 
 
+def check_alarm_scene(events, frames, start, duration):
+    waiting = terminal_second(events, start, ALARM_WAIT + "\r\n")
+    logged = terminal_second(events, start, ALARM_LOGGED + "\r\n")
+    if waiting is None or logged is None or not waiting < logged or not 1 < logged < 5:
+        raise ValueError("expected a critical log entry after the shell opens")
+    opening, alarm, restored = (next(name for time, name in reversed(frames) if time <= second)
+                                for second in (0, 5, 10))
+    if duration != 12 or len({opening, alarm, restored}) != 3:
+        raise ValueError("expected browser frames for the shell, alarm and shell restoration")
+
+
 def check_sources(output):
     duration_ends = {}
     for stem in CLIPS:
@@ -154,6 +172,8 @@ def check_sources(output):
                 check_policy_scene(events, frames, start, source["duration"])
             if stem == "07-boot":
                 check_boot_scene(events, frames, start, source["duration"])
+            if stem == "08-alarm":
+                check_alarm_scene(events, frames, start, source["duration"])
             duration_ends[stem] = previous
         except (KeyError, TypeError, AttributeError, OSError, ValueError) as error:
             raise ValueError(f"{stem}: {error}") from error
@@ -265,6 +285,12 @@ def check_words(output, clips, durations, work):
             visible = " ".join(result.stdout.split())
             if BANNED.search(visible):
                 matches.append(f"{clip.name} at {second} s")
+            if stem == "08-alarm":
+                expected = {0: f"Reads: {ALARM_SHELL}", 4: f"Reads: ALARM: {ALARM_MESSAGE}",
+                            10: f"Reads: {ALARM_SHELL}"}.get(second)
+                if ((expected and expected not in visible) or
+                        (second == 10 and ALARM_KEY not in visible)):
+                    raise ValueError(f"{clip.name} at {second} s: expected live display text or key status")
             lines.append(f"{clip.name} at {second:02d} s | {visible}")
     result = f"PASS {len(lines)} frames at 2 s intervals. No blocked words found."
     if matches:
@@ -274,6 +300,7 @@ def check_words(output, clips, durations, work):
     if matches:
         raise ValueError(result)
     print(result)
+    print("PASS Clip 08 shows the shell, alarm, routing key and restored shell.")
 
 
 def check_joined(output, durations):

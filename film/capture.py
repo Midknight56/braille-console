@@ -19,7 +19,8 @@ import tempfile
 from threading import RLock
 
 from boot import browser_cells, cold_guest, first_row, resume
-from check import (BANNED, BOOT_PROMPT, BOOT_START, CLIPS, OUTPUT, OWNER_ROW,
+from check import (ALARM_KEY, ALARM_LOGGED, ALARM_MESSAGE, ALARM_SHELL, ALARM_WAIT,
+                   BANNED, BOOT_PROMPT, BOOT_START, CLIPS, OUTPUT, OWNER_ROW,
                    OWNER_WRITE, POLICY_LOADED, PROMPT, REFUSAL, check, join, probe)
 from record import BrowserFrames, Terminal
 from render import VIEWPORT, render, render_clip, write_captions
@@ -38,8 +39,9 @@ EDIT = "start card reader service"
 READER_TEXT = "service ready"
 DIRECTORY = "/tmp/film-console"
 POLICY_DIR = "/tmp/film-policy"
+ALARM_DIR = "/tmp/film-alarm"
 DURATIONS = {"01-console": 10, "02-route": 22, "03-reader": 8, "04-app": 8,
-             "05-reconnect": 13, "06-gate": 10, "07-boot": 16}
+             "05-reconnect": 13, "06-gate": 10, "07-boot": 16, "08-alarm": 12}
 POLICY_SCENE = f"""#!/bin/sh
 # Copyright 2026 Adrian Ferguson
 # SPDX-License-Identifier: Apache-2.0
@@ -58,6 +60,20 @@ echo '{OWNER_WRITE}'
 sleep 2
 on -S "$policy" -T default -u 65534:65534 ./write-check blocked
 echo '{REFUSAL}'
+"""
+ALARM_SETUP = f"""set -eu
+cd {ALARM_DIR}
+policy=$PWD/display.policy
+test "$(secpol -Q)" = 'policy id:0'
+test ! -e /dev/brl0
+secpolpush "$policy"
+on -d -S "$policy" -T brl_driver ./brl-baum -P "$policy" -t english -p 24 \
+    </dev/null >driver.log 2>&1
+waitfor /dev/brl0 5
+on -d -S "$policy" -T brl_alarm ./brlalert -b film_alarm -p 23 -n 20 \
+    </dev/null >alert.log 2>&1
+ENV= PS1='{ALARM_SHELL} ' on -p 18 -S "$policy" -T brl_owner -u 65534:65534 \
+    ./brlterm </dev/null >shell.log 2>&1 &
 """
 
 
@@ -368,9 +384,9 @@ def policy_clip(captures, guest):
 
 
 @contextmanager
-def film_page(browser, work, bridge):
+def film_page(browser, work, bridge, fragment=""):
     try:
-        with FilmBrowser(browser, work).open(bridge.start()) as page:
+        with FilmBrowser(browser, work).open(bridge.start() + fragment) as page:
             width, height = VIEWPORT
             page.request("Emulation.setDeviceMetricsOverride",
                          {"width": width, "height": height, "deviceScaleFactor": 1,
@@ -418,6 +434,84 @@ def boot_clip(build, work, output, name, browser, captures=None):
     return captures
 
 
+def install_alarm_scene(guest, work):
+    policy = work / "display.policy"
+    writer = work / "alarm-writer"
+    setup = work / "setup.sh"
+    setup.write_text(ALARM_SETUP, encoding="utf-8")
+    command("secpolcompile", "-m", "-p", "1806", "-o", policy, ROOT / "policy/brl.policy")
+    command("qcc", "-Vgcc_ntox86_64", "-std=gnu11", "-Wall", "-Wextra", "-Werror",
+            ROOT / "film/alarm-writer.c", "-lslog2", "-o", writer)
+    guest.ssh(f"mkdir -m 0755 {ALARM_DIR}")
+    command("qvm", "put", guest.name, policy, writer, setup, *(guest.programs / name for name in
+            ("brl-baum", "brlterm", "brlalert")), ALARM_DIR)
+    command("qvm", "sudo", guest.name,
+            f"chown 0 {ALARM_DIR} {ALARM_DIR}/* && chmod go-w {ALARM_DIR} {ALARM_DIR}/* "
+            f"&& sh {ALARM_DIR}/setup.sh")
+
+
+def record_alarm(captures, display, guest):
+    shell = cells(ALARM_SHELL, len(ALARM_SHELL) + 1)
+    # The English table uses two capital signs for ALARM and one cell for the colon.
+    alarm = [0x20, 0x20, *(DOTS[letter] for letter in "alarm"), 0x12,
+             0, *(DOTS[letter] for letter in ALARM_MESSAGE)]
+    alarm += [0] * (40 - len(alarm))
+
+    def expect_row(text, dots):
+        def reading():
+            return display.page.evaluate("document.querySelector('#row-text').textContent")
+
+        try:
+            wait_for(lambda: display.cells() == dots and reading() == text,
+                     f"Display text or dots differed for {text!r}", timeout=4)
+        except RuntimeError as error:
+            raise RuntimeError(f"{error}. Read {reading()!r} with cells {display.cells()}.") from error
+
+    expect_row(ALARM_SHELL, shell)
+    terminal = Terminal(captures.raw / "alarm.cast")
+    # qvm sudo wraps its command in single quotes. Pass the writer's message
+    # using double quotes inside that command.
+    watcher = ["bash", "-ec", 'printf "%s\\n" "$1"; read -r trigger; shift; exec "$@"',
+               "alarm", ALARM_WAIT, "qvm", "sudo", guest.name,
+               f'{ALARM_DIR}/alarm-writer "{ALARM_MESSAGE}"']
+    with terminal.open(watcher):
+        wait_for(lambda: any(line.rstrip() == ALARM_WAIT for line in terminal.lines()),
+                 "Log writer did not become ready")
+        with captures.take("08-alarm", terminal) as camera:
+            camera.at(2.5)
+            terminal.send("\r")
+            wait_for(lambda: any(line.rstrip() == ALARM_LOGGED for line in terminal.lines()),
+                     "Critical log entry was not written", timeout=4)
+            terminal.wait()
+            expect_row(f"ALARM: {ALARM_MESSAGE}", alarm)
+            camera.at(7)
+            expect_row(f"ALARM: {ALARM_MESSAGE}", alarm)
+            display.press('[data-route="3"]', ALARM_KEY)
+            expect_row(ALARM_SHELL, shell)
+            camera.at(11.5)
+            expect_row(ALARM_SHELL, shell)
+    print("PASS Critical log entry reached all 40 cells. The routing key restored the shell row.")
+
+
+def alarm_clip(build, work, output, name, browser, captures=None):
+    work.mkdir()
+    with machine(name, "--serial-link", "--qemu", "/usr/bin/qemu-system-x86_64"):
+        guest = Guest(name, build)
+        bridge = Bridge(work, guest.ports["serial_link_tcp"])
+        try:
+            with film_page(browser, work, bridge, "#english") as display:
+                install_alarm_scene(guest, work)
+                if captures is None:
+                    captures = Captures(output, display)
+                captures.display = display
+                record_alarm(captures, display, guest)
+        except RuntimeError:
+            print(guest.ssh(f"cd {ALARM_DIR} && cat shell.log 2>/dev/null || true").strip(),
+                  file=sys.stderr)
+            raise
+    return captures
+
+
 def live_clips(build, work, output, prefix, browser):
     with machine(f"{prefix}-1", "--serial-link", "--qemu", "/usr/bin/qemu-system-x86_64"):
         guest = Guest(f"{prefix}-1", build)
@@ -441,6 +535,7 @@ def live_clips(build, work, output, prefix, browser):
             captures.display = display
             policy_clip(captures, guest)
     boot_clip(build, work / "boot", output, f"{prefix}-4", browser, captures)
+    alarm_clip(build, work / "alarm", output, f"{prefix}-5", browser, captures)
     captures.save()
 
 
@@ -452,7 +547,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
     parser.add_argument("--prefix", default="braille-console-g3")
-    parser.add_argument("--boot-only", action="store_true")
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--boot-only", action="store_true")
+    options.add_argument("--alarm-only", action="store_true")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,26}", args.prefix):
         parser.error("Invalid guest name prefix")
@@ -462,11 +559,17 @@ def main():
         work = Path(temporary)
         output = work / "evidence"
         output.mkdir()
-        if args.boot_only:
-            boot_clip(args.build, work / "boot", output, f"{args.prefix}-4", browser).save()
-            durations = [Decimal(probe(OUTPUT / f"{stem}.mp4")["streams"][0]["duration"])
-                         for stem in CLIPS[:-1]]
-            durations.append(render_clip(output, work, "07-boot"))
+        if args.boot_only or args.alarm_only:
+            if args.boot_only:
+                boot_clip(args.build, work / "boot", output, f"{args.prefix}-4", browser).save()
+                selected = "07-boot"
+            else:
+                alarm_clip(args.build, work / "alarm", output, f"{args.prefix}-5", browser).save()
+                selected = "08-alarm"
+            duration = render_clip(output, work, selected)
+            durations = [duration if stem == selected else
+                         Decimal(probe(OUTPUT / f"{stem}.mp4")["streams"][0]["duration"])
+                         for stem in CLIPS]
             write_captions(output, durations)
         else:
             live_clips(args.build, work, output, args.prefix, browser)

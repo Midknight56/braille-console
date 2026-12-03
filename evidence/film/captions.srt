@@ -25,3 +25,7 @@ The owner writes. The other app is refused.
 7
 00:01:11,000 --> 00:01:27,000
 Turn it on. The console row appears on the display.
+
+8
+00:01:27,000 --> 00:01:39,000
+A system alarm takes the display. A key gives it back.

@@ -7,8 +7,8 @@ cd -- "$(dirname -- "$0")/.."
 mode=${1:-capture}
 prefix=${2:-braille-console-g3}
 if [[ $mode == boot ]]; then prefix=${2:-braille-console-g2}; fi
-if [[ $mode != capture && $mode != check && $mode != boot && $mode != join ]] || [[ ! $prefix =~ ^[a-z0-9][a-z0-9-]{0,26}$ ]]; then
-    echo "Usage: bash film/make.sh [capture|check|boot|join] [guest prefix]" >&2
+if [[ $mode != capture && $mode != check && $mode != boot && $mode != alarm && $mode != join ]] || [[ ! $prefix =~ ^[a-z0-9][a-z0-9-]{0,26}$ ]]; then
+    echo "Usage: bash film/make.sh [capture|check|boot|alarm|join] [guest prefix]" >&2
     exit 2
 fi
 export PYTHONDONTWRITEBYTECODE=1
@@ -54,4 +54,5 @@ tar --exclude=__pycache__ -cf - include src scripts tests tools host | tar -xf -
 }
 args=()
 if [[ $mode == boot ]]; then args+=(--boot-only); fi
+if [[ $mode == alarm ]]; then args+=(--alarm-only); fi
 python3 -Bu film/capture.py "$work/source" --prefix "$prefix" "${args[@]}"

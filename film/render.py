@@ -31,6 +31,7 @@ TITLES = (
     "Restore the serial link",
     "Who may write the display",
     "Read the console from power on",
+    "Read a system alarm",
 )
 
 
@@ -62,7 +63,7 @@ def terminal_frame(base, stem, lines, cursor, screenshot):
         canvas.paste(image, (986, 158))
 
     reader = stem == "03-reader"
-    mono = font("SansMono", 30 if stem == "06-gate" else 35 if reader else 18)
+    mono = font("SansMono", 30 if stem in ("06-gate", "08-alarm") else 35 if reader else 18)
     step = 31
     for row, line in enumerate(lines):
         draw.text((70, 169 + row * step), line, fill=TEXT, font=mono)

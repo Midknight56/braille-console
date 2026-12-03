@@ -1,0 +1,74 @@
+FFF..........
+======================================================================
+FAIL: test_alarm_caption_is_last (test_check.SourceTests.test_alarm_caption_is_last)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-Y/film/test_check.py", line 118, in test_alarm_caption_is_last
+    self.assertEqual(blocks[-1], "8\n00:01:27,000 --> 00:01:39,000\n"
+AssertionError: '7\n00:01:11,000 --> 00:01:27,000\nTurn it[40 chars]lay.' != '8\n00:01:27,000 --> 00:01:39,000\nA syste[43 chars]ack.'
+- 7
+- 00:01:11,000 --> 00:01:27,000
+- Turn it on. The console row appears on the display.
++ 8
++ 00:01:27,000 --> 00:01:39,000
++ A system alarm takes the display. A key gives it back.
+
+
+======================================================================
+FAIL: test_alarm_clip_requires_display_to_change_twice (test_check.SourceTests.test_alarm_clip_requires_display_to_change_twice)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-Y/film/test_check.py", line 113, in test_alarm_clip_requires_display_to_change_twice
+    with self.assertRaisesRegex(ValueError, r"08-alarm.*alarm and shell"):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_alarm_clip_requires_live_sources (test_check.SourceTests.test_alarm_clip_requires_live_sources)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-Y/film/test_check.py", line 105, in test_alarm_clip_requires_live_sources
+    with self.assertRaisesRegex(ValueError, r"08-alarm.*missing live source"):
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.092s
+
+FAILED (failures=3)
+PASS 01-console. Timed terminal and browser sources.
+PASS 02-route. Timed terminal and browser sources.
+PASS 03-reader. Timed terminal and browser sources.
+PASS 04-app. Timed terminal and browser sources.
+PASS 05-reconnect. Timed terminal and browser sources.
+PASS Refusal at 4.00 s in clip 06. Visible for at least 3 s with the same browser row.
+PASS 06-gate. Timed terminal and browser sources.
+PASS 07-boot. Timed terminal and browser sources.
+PASS 01-console. Timed terminal and browser sources.
+PASS 02-route. Timed terminal and browser sources.
+PASS 03-reader. Timed terminal and browser sources.
+PASS 04-app. Timed terminal and browser sources.
+PASS 05-reconnect. Timed terminal and browser sources.
+PASS Refusal at 4.00 s in clip 06. Visible for at least 3 s with the same browser row.
+PASS 06-gate. Timed terminal and browser sources.
+PASS 07-boot. Timed terminal and browser sources.
+PASS 01-console. Timed terminal and browser sources.
+PASS 02-route. Timed terminal and browser sources.
+PASS 03-reader. Timed terminal and browser sources.
+PASS 04-app. Timed terminal and browser sources.
+PASS 05-reconnect. Timed terminal and browser sources.
+PASS 01-console. Timed terminal and browser sources.
+PASS 02-route. Timed terminal and browser sources.
+PASS 03-reader. Timed terminal and browser sources.
+PASS 04-app. Timed terminal and browser sources.
+PASS 05-reconnect. Timed terminal and browser sources.
+PASS Refusal at 4.00 s in clip 06. Visible for at least 3 s with the same browser row.
+PASS 06-gate. Timed terminal and browser sources.
+PASS 01-console. Timed terminal and browser sources.
+PASS 02-route. Timed terminal and browser sources.
+PASS 03-reader. Timed terminal and browser sources.
+PASS 04-app. Timed terminal and browser sources.
+PASS 05-reconnect. Timed terminal and browser sources.
+PASS 01-console. Timed terminal and browser sources.
+PASS 02-route. Timed terminal and browser sources.
+PASS 03-reader. Timed terminal and browser sources.
+PASS 04-app. Timed terminal and browser sources.
+PASS 05-reconnect. Timed terminal and browser sources.
