@@ -13,9 +13,11 @@ import subprocess
 import sys
 import tempfile
 from decimal import Decimal
+from fractions import Fraction
 
 
 OUTPUT = Path(__file__).resolve().parents[1] / "evidence/film"
+JOINED = "braille-console.mp4"
 CLIPS = ("01-console", "02-route", "03-reader", "04-app", "05-reconnect", "06-gate", "07-boot")
 CAPTIONS = (
     "A QNX console, read by touch.",
@@ -170,6 +172,22 @@ def probe(path):
                             "-of", "json", path))
 
 
+def join(output):
+    output = output.resolve()
+    with tempfile.TemporaryDirectory(prefix="braille-film-join-", dir=output) as temporary:
+        work = Path(temporary)
+        manifest = work / "clips.txt"
+        for stem in CLIPS:
+            if not (output / f"{stem}.mp4").is_file():
+                raise ValueError(f"missing {stem}.mp4")
+        manifest.write_text("".join(f"file ../{stem}.mp4\n" for stem in CLIPS), encoding="utf-8")
+        film = work / JOINED
+        subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-f", "concat", "-safe", "0",
+                        "-i", str(manifest), "-map", "0:v:0", "-c", "copy",
+                        "-movflags", "+faststart", str(film)], check=True, timeout=60)
+        film.replace(output / JOINED)
+
+
 def srt_time(ms):
     seconds, fraction = divmod(ms, 1000)
     minutes, second = divmod(seconds, 60)
@@ -258,6 +276,40 @@ def check_words(output, clips, durations, work):
     print(result)
 
 
+def check_joined(output, durations):
+    film = output / JOINED
+    data = probe(film)
+    if len(data["streams"]) != 1 or data["streams"][0]["codec_type"] != "video":
+        raise ValueError(f"{JOINED}: expected video only")
+    stream = data["streams"][0]
+    total = sum(durations)
+    duration = Decimal(data["format"]["duration"])
+    if abs(duration - total) > Decimal("0.5"):
+        raise ValueError(f"{JOINED}: length differs from the last caption end")
+
+    frame_count = int(total * 30)
+    packets = json.loads(media("ffprobe", "-v", "error", "-show_packets",
+                               "-show_entries", "packet=pts", "-of", "json", film))
+    ticks = sorted(packet["pts"] for packet in packets["packets"])
+    time_base = Fraction(stream["time_base"])
+    if len(ticks) != frame_count or any(
+        tick * time_base * 30 != index for index, tick in enumerate(ticks)
+    ):
+        raise ValueError(f"{JOINED}: expected one frame every thirtieth of a second")
+
+    with tempfile.TemporaryDirectory(prefix="braille-film-boundary-") as temporary:
+        reference = Path(temporary) / "clip.png"
+        actual = Path(temporary) / "joined.png"
+        start = 0
+        for stem, clip_duration in zip(CLIPS, durations):
+            extract_frame(output / f"{stem}.mp4", 0, reference)
+            extract_frame(film, start, actual)
+            if frame_hash(reference) != frame_hash(actual):
+                raise ValueError(f"{JOINED}: opening frame differs for {stem}")
+            start += clip_duration
+    print(f"PASS {JOINED}. {duration:.2f} s. Silent. Clip openings and caption times match.")
+
+
 def check(output):
     sources = check_sources(output)
     clips = {stem: output / f"{stem}.mp4" for stem in CLIPS}
@@ -282,18 +334,24 @@ def check(output):
     if durations[0] != 10 or sum(durations) >= 180:
         raise ValueError("clip 1 must be 10 seconds and the bundle must be under 180 seconds")
     check_captions(output, durations)
+    check_joined(output, durations)
     with tempfile.TemporaryDirectory(prefix="braille-film-check-") as temp:
         work = Path(temp)
         check_stills(output, clips, work)
-        check_words(output, clips, durations, work)
+        clips_to_scan = {**clips, "braille-console": output / JOINED}
+        check_words(output, clips_to_scan, [*durations, sum(durations)], work)
     print(f"PASS {len(clips)} silent clips and {len(STILLS)} stills. Total {sum(durations):.2f} s.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=OUTPUT)
+    parser.add_argument("--join", action="store_true")
     args = parser.parse_args()
     try:
-        check(args.output)
+        if args.join:
+            join(args.output)
+        else:
+            check(args.output)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         sys.exit(f"FAIL film: {error}")

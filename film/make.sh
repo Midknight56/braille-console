@@ -7,11 +7,16 @@ cd -- "$(dirname -- "$0")/.."
 mode=${1:-capture}
 prefix=${2:-braille-console-g3}
 if [[ $mode == boot ]]; then prefix=${2:-braille-console-g2}; fi
-if [[ $mode != capture && $mode != check && $mode != boot ]] || [[ ! $prefix =~ ^[a-z0-9][a-z0-9-]{0,26}$ ]]; then
-    echo "Usage: bash film/make.sh [capture|check|boot] [guest prefix]" >&2
+if [[ $mode != capture && $mode != check && $mode != boot && $mode != join ]] || [[ ! $prefix =~ ^[a-z0-9][a-z0-9-]{0,26}$ ]]; then
+    echo "Usage: bash film/make.sh [capture|check|boot|join] [guest prefix]" >&2
     exit 2
 fi
 export PYTHONDONTWRITEBYTECODE=1
+
+if [[ $mode == join ]]; then
+    python3 -B film/check.py --join
+    exit
+fi
 
 for program in ffmpeg ffprobe tesseract; do command -v "$program" >/dev/null; done
 

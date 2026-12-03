@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+import check as film_check
 from check import CLIPS, check, check_sources
 
 
@@ -107,6 +108,10 @@ class SourceTests(unittest.TestCase):
         self.write_live_bundle(changed=True)
         with self.assertRaisesRegex(ValueError, r"06-.*browser changed"):
             check_sources(self.output)
+
+    def test_joined_film_is_required(self):
+        with self.assertRaisesRegex(ValueError, r"missing braille-console\.mp4"):
+            film_check.check_joined(self.output, [10, 22, 8, 8, 13, 10, 16])
 
 
 if __name__ == "__main__":
