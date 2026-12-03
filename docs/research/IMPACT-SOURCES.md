@@ -27,6 +27,15 @@ https://www.eeoc.gov/laws/guidance/visual-disabilities-workplace-and-americans-d
 
 The EEOC lists this as a reasonable accommodation an employer may have to give. A braille display on a unit with no screen is the same accommodation for equipment that has no desktop.
 
+## Screen reader users who use a braille display
+
+WebAIM, Screen Reader User Survey #10, December 2023 and January 2024, 1539 valid responses.
+https://webaim.org/projects/screenreadersurvey10/#braille
+
+Question "Do you use braille output with your screen reader?": Yes 510 (38%), No 833 (62%). The page says users without
+disabilities "have been omitted from these data" and that "Braille usage at 38% is up slightly from 33.3% in 2017 and
+27.7% in 2012." Read on 2026-12-03.
+
 ## Blind and low vision people with technical degrees
 
 McDonnall, Cmar and McKnight, "College Degree Majors and Associated Earnings: Are There Differences Between People with Visual Impairments and the General Population?", Journal of Vocational Rehabilitation (2023), doi 10.3233/jvr-230044. Data: American Community Survey 2015 to 2019 five year microdata, working age college graduates.
