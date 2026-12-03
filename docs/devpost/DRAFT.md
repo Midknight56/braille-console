@@ -70,9 +70,12 @@ Give a QNX device a braille display. [`codelab/give-a-qnx-device-a-braille-displ
 
 ## Video guide
 
+One silent film of 87.00 s, seven live clips with captions. [Film](../../evidence/film/braille-console.mp4) · [Film check](../../evidence/film/check-after.txt)
+
 - 0:00 A QNX console, read by touch. [Captions](../../evidence/film/captions.srt)
 - 0:10 List files. Pan along a long line. Jump to a cell. [Captions](../../evidence/film/captions.srt)
 - 0:32 An independent reader shows the same text. [Captions](../../evidence/film/captions.srt)
 - 0:40 Any app can write braille with one call. [Captions](../../evidence/film/captions.srt)
 - 0:48 The link drops. The display comes back. [Captions](../../evidence/film/captions.srt)
 - 1:01 The owner writes. The other app is refused by the security policy. [Captions](../../evidence/film/captions.srt)
+- 1:11 Turn it on. The console row appears on the display. [Captions](../../evidence/film/captions.srt)
