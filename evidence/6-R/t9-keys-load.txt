@@ -1,0 +1,3 @@
+sent=10000 delivered=10000 missed=0 out_of_order=0 duplicate_or_unexpected=0 target_rate=50 actual_rate=49.73 presses/sec load=2 busy loops at owner priority 10 active_guests=7
+sent=10000 delivered=10000 missed=0 out_of_order=0 duplicate_or_unexpected=0 target_rate=50 actual_rate=49.73 presses/sec load=none active_guests=5
+PASS T9: all presses arrived in order

@@ -1,0 +1,1 @@
+PASS T10: files=20 rows=21 cells_read=1507 key_presses=41 seconds=1.841 active_guests=11

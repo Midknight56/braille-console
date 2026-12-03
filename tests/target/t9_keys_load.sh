@@ -147,7 +147,9 @@ int main(int argc, char **argv)
                 break;
             continue;
         }
-        check(input.revents == POLLIN, "display input unavailable");
+        check(!(input.revents & (POLLERR | POLLHUP | POLLNVAL)), "display input unavailable");
+        if (!(input.revents & POLLIN))
+            continue;
         struct brl_key_event events[32];
         ssize_t bytes = read(fd, events, sizeof events);
         if (bytes < 0 && (errno == EINTR || errno == EAGAIN))
@@ -250,7 +252,9 @@ def measure(machine, display, keys, loaded):
             time.sleep(1)
             command("qvm", "ssh", machine, "touch /tmp/brl-t9-done", timeout=10)
             if client.wait(timeout=10):
-                raise RuntimeError("Display owner did not finish")
+                log.seek(0)
+                tail = log.read().decode(errors="replace").splitlines()[-5:]
+                raise RuntimeError(f"Display owner did not finish: {tail}")
         finally:
             if client.poll() is None:
                 client.kill()
