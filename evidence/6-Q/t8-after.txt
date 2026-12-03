@@ -1,0 +1,8 @@
+PASS policy ID zero keeps existing access
+PASS policy loaded after startup denies access
+PASS active policy without permission denies access
+PASS owner type allowed
+PASS default type denied
+PASS permission errors deny access
+PASS policy query errors deny access
+PASS replacement policy denies access until restart

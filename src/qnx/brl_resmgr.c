@@ -1,11 +1,13 @@
 /* Copyright 2026 Adrian Ferguson
  * SPDX-License-Identifier: Apache-2.0 */
+#ifndef BRL_POLICY_HOST_TEST
 struct display_client;
 #define IOFUNC_OCB_T struct display_client
 #define RESMGR_OCB_T struct display_client
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
 #include <sys/queue.h>
+#include <secpol/secpol.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -19,6 +21,37 @@ struct display_client;
 #include "brl_resmgr.h"
 #include "serial.h"
 #include "tables.h"
+#endif
+
+static uint32_t display_policy_id, display_type;
+static const secpol_permission_t *display_permission;
+
+static int display_access(const struct _msg_info *info)
+{
+    uint32_t active_id;
+    if (secpol_get_policy_id(&active_id) == -1 || active_id != display_policy_id)
+        return EPERM;
+    if (active_id == SECPOL_POLICY_ID_NO_POLICY)
+        return 0;
+    if (!display_permission || secpol_check_permission(info, display_type, display_permission))
+        return EPERM;
+    return 0;
+}
+
+#ifndef BRL_POLICY_HOST_TEST
+static int init_display_policy(const char *path)
+{
+    if (secpol_get_policy_id(&display_policy_id) == -1)
+        return -1;
+    if (display_policy_id == SECPOL_POLICY_ID_NO_POLICY)
+        return 0;
+    if (path && !secpol_open(path, SECPOL_USE_AS_DEFAULT))
+        return -1;
+    display_type = secpol_type_id();
+    display_permission = secpol_get_permission(NULL, "brl_display", "use",
+                                               SECPOL_PERM_STRICT);
+    return display_permission ? 0 : -1;
+}
 
 enum { DISPLAY_WIDTH = 40, KEY_CAPACITY = 256, CURSOR_DOTS = 0xc0 };
 
@@ -119,6 +152,11 @@ static bool reply_to_focus(rcvid_t rcvid)
         MsgError(rcvid, -1);
         return false;
     }
+    int status = display_access(&info);
+    if (status) {
+        MsgError(rcvid, status);
+        return false;
+    }
     struct _io_devctl_reply reply = {0};
     return MsgReply(rcvid, EOK, &reply, sizeof reply) == 0;
 }
@@ -202,10 +240,16 @@ int brl_queue_keys(const struct brl_key_event *events, size_t count)
 
     struct pending *request;
     while (key_count && (request = TAILQ_FIRST(&client->readers))) {
+        struct _msg_info info;
         size_t n = request->events < key_count ? request->events : key_count;
         size_t bytes = n * sizeof keys[0];
-        if (MsgReply(request->rcvid, (int)bytes, keys, bytes) == 0)
-            consume_keys(n);
+        if (MsgInfo(request->rcvid, &info) == 0) {
+            int status = display_access(&info);
+            if (status)
+                MsgError(request->rcvid, status);
+            else if (MsgReply(request->rcvid, (int)bytes, keys, bytes) == 0)
+                consume_keys(n);
+        }
         finish(&client->readers, request);
     }
     if (key_count)
@@ -244,8 +288,11 @@ static int serial_ready(select_context_t *ctp, int fd, unsigned flags, void *han
 
 static int display_read(resmgr_context_t *ctp, io_read_t *msg, struct display_client *client)
 {
+    int status = display_access(&ctp->info);
+    if (status)
+        return status;
     int nonblock;
-    int status = iofunc_read_verify(ctp, msg, &client->base, &nonblock);
+    status = iofunc_read_verify(ctp, msg, &client->base, &nonblock);
     if (status)
         return status;
     if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE)
@@ -272,6 +319,9 @@ static int display_read(resmgr_context_t *ctp, io_read_t *msg, struct display_cl
 static int display_notify(resmgr_context_t *ctp, io_notify_t *msg,
                           struct display_client *client)
 {
+    int status = display_access(&ctp->info);
+    if (status)
+        return status;
     int ready = _NOTIFY_COND_OUTPUT;
     if (readable(client))
         ready |= _NOTIFY_COND_INPUT;
@@ -303,6 +353,16 @@ static int display_control(resmgr_context_t *ctp, io_devctl_t *msg,
     int status = iofunc_devctl_default(ctp, msg, &client->base);
     if (status != _RESMGR_DEFAULT)
         return status;
+    switch (msg->i.dcmd) {
+    case BRL_SET_RAW:
+    case BRL_SET_CURSOR:
+    case BRL_TAKE_FOCUS:
+    case BRL_RELEASE_FOCUS:
+        status = display_access(&ctp->info);
+        if (status)
+            return status;
+        break;
+    }
     switch (msg->i.dcmd) {
     case BRL_GET_SIZE: {
         const struct brl_size size = {.columns = DISPLAY_WIDTH, .rows = 1};
@@ -361,7 +421,10 @@ static int display_control(resmgr_context_t *ctp, io_devctl_t *msg,
 
 static int display_write(resmgr_context_t *ctp, io_write_t *msg, struct display_client *client)
 {
-    int status = iofunc_write_verify(ctp, msg, &client->base, NULL);
+    int status = display_access(&ctp->info);
+    if (status)
+        return status;
+    status = iofunc_write_verify(ctp, msg, &client->base, NULL);
     if (status)
         return status;
     if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE)
@@ -403,24 +466,31 @@ static int display_write(resmgr_context_t *ctp, io_write_t *msg, struct display_
 
 static int usage(void)
 {
-    fputs("usage: brl-baum [-d SERIAL_DEVICE] [-t english]\n", stderr);
+    fputs("usage: brl-baum [-d SERIAL_DEVICE] [-t english] [-P POLICY_FILE]\n", stderr);
     return EXIT_FAILURE;
 }
 
 int main(int argc, char **argv)
 {
     const char *path = "/dev/ser2";
+    const char *policy_path = NULL;
     int option;
-    while ((option = getopt(argc, argv, "d:t:")) != -1) {
+    while ((option = getopt(argc, argv, "d:t:P:")) != -1) {
         if (option == 'd')
             path = optarg;
         else if (option == 't' && strcmp(optarg, "english") == 0)
             text_table = BRL_ENGLISH_UNCONTRACTED;
+        else if (option == 'P')
+            policy_path = optarg;
         else
             return usage();
     }
     if (optind != argc)
         return usage();
+    if (init_display_policy(policy_path) == -1) {
+        perror("braille display policy");
+        return EXIT_FAILURE;
+    }
     serial_fd = serial_open(path);
     if (serial_fd < 0) {
         perror(path);
@@ -478,3 +548,4 @@ int main(int argc, char **argv)
         dispatch_handler(ctx);
     }
 }
+#endif
