@@ -33,6 +33,6 @@ python3 evidence/6-G/judge-path.py
 
 ## Limits
 
-The rig needs no USB setup. Testing used virtual displays. A physical display and use by a braille reader are still open. The driver covers one 40 cell serial profile. The English table uses uncontracted braille and has a limited character set.
+Still open, said plainly: no physical display has been tested yet, and no braille reader has used it. Testing used virtual displays over a serial link that follow the Baum protocol. The driver supports one profile: a 40 cell, one row Baum display on a serial port. Other sizes and other makers are not supported yet. The English table is uncontracted braille with a limited character set. The rig needs no USB setup.
 
 [Device design](DESIGN.md) · [Codelab](codelab/give-a-qnx-device-a-braille-display/give-a-qnx-device-a-braille-display.md) · [License](LICENSE)
