@@ -23,9 +23,14 @@ CAPTIONS = (
     "An independent reader shows the same text.",
     "Any app can write braille with one call.",
     "The link drops. The display comes back.",
-    "Every test passes on a fresh boot.",
+    "The owner writes. The other app is refused.",
 )
-STILLS = {"01-console": 5, "02-route": 18, "06-gate": 3}
+STILLS = {"01-console": 5, "02-route": 18, "06-gate": 8}
+PROMPT = "qnxuser@qnx> "
+POLICY_LOADED = "Display policy loaded."
+OWNER_ROW = "service ready"
+OWNER_WRITE = f"Owner wrote: {OWNER_ROW}"
+REFUSAL = "Other app write: EPERM"
 BANNED = re.compile(
     r"qnx\s+braille|baum|vario|brltty|qemu|simulated|test\s+rig|fake|virtual|sample|dummy|mock", re.I
 )
@@ -59,14 +64,41 @@ def raw_path(output, name):
     return path
 
 
+def terminal_second(events, start, marker):
+    text = ""
+    for second, data in events:
+        text += data
+        if marker in CONTROL.sub("", text):
+            return second - start
+    return None
+
+
+def check_policy_scene(events, frames, start, duration):
+    loaded, owner, refused = (terminal_second(events, start, marker + "\r\n")
+                              for marker in (POLICY_LOADED, OWNER_WRITE, REFUSAL))
+    if any(second is None for second in (loaded, owner, refused)) or not 0 <= loaded < owner < refused:
+        raise ValueError("expected a policy load, owner write and refusal in order")
+    if min(duration, frames[-1][0]) - refused < 3:
+        raise ValueError("refusal must stay on screen for three seconds")
+    before = [name for second, name in frames if second <= refused]
+    if len(before) < 2 or before[0] == before[-1]:
+        raise ValueError("browser did not show the owner row before the refusal")
+    if any(name != before[-1] for second, name in frames if second > refused):
+        raise ValueError("browser changed after the refusal")
+    print(f"PASS Refusal at {math.ceil(refused * 30) / 30:.2f} s in clip 06. "
+          "Visible for at least 3 s with the same browser row.")
+
+
 def check_sources(output):
     duration_ends = {}
-    for stem in CLIPS[:-1]:
+    for stem in CLIPS:
         sidecar = output / f"{stem}.source.json"
         if not sidecar.is_file():
             raise ValueError(f"{stem}: missing live source sidecar")
         try:
             source = json.loads(sidecar.read_text(encoding="utf-8"))
+            if "asciicast" not in source or "browser_frames" not in source:
+                raise ValueError("missing live source paths")
             cast = raw_path(output, source["asciicast"])
             if not cast.is_file():
                 raise ValueError("missing asciicast")
@@ -95,6 +127,12 @@ def check_sources(output):
                 previous = second
             if not any(start <= second <= start + previous for second, _ in events):
                 raise ValueError("no terminal output during browser capture")
+            if stem == CLIPS[0]:
+                opening = terminal_second(events, start, PROMPT)
+                if opening is None or opening >= 1:
+                    raise ValueError("live console prompt must appear in the first second")
+            if stem == CLIPS[-1]:
+                check_policy_scene(events, frames, start, source["duration"])
             duration_ends[stem] = previous
         except (KeyError, TypeError, AttributeError, OSError, ValueError) as error:
             raise ValueError(f"{stem}: {error}") from error

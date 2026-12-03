@@ -1,0 +1,57 @@
+F.FF...F
+======================================================================
+FAIL: test_all_clips_require_live_sources (test_check.SourceTests.test_all_clips_require_live_sources)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-S/film/test_check.py", line 83, in test_all_clips_require_live_sources
+    with self.assertRaisesRegex(ValueError, r"06-.*missing live source"):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_browser_row_stays_visible_after_refusal (test_check.SourceTests.test_browser_row_stays_visible_after_refusal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-S/film/test_check.py", line 98, in test_browser_row_stays_visible_after_refusal
+    with self.assertRaisesRegex(ValueError, r"06-.*browser changed"):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_console_opens_on_the_live_prompt (test_check.SourceTests.test_console_opens_on_the_live_prompt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-S/film/test_check.py", line 88, in test_console_opens_on_the_live_prompt
+    with self.assertRaisesRegex(ValueError, r"01-console.*first second"):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_refusal_stays_visible_for_three_seconds (test_check.SourceTests.test_refusal_stays_visible_for_three_seconds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-S/film/test_check.py", line 93, in test_refusal_stays_visible_for_three_seconds
+    with self.assertRaisesRegex(ValueError, r"06-.*three seconds"):
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.035s
+
+FAILED (failures=4)
+PASS 01-console. Timed terminal and browser sources.
+PASS 02-route. Timed terminal and browser sources.
+PASS 03-reader. Timed terminal and browser sources.
+PASS 04-app. Timed terminal and browser sources.
+PASS 05-reconnect. Timed terminal and browser sources.
+PASS 01-console. Timed terminal and browser sources.
+PASS 02-route. Timed terminal and browser sources.
+PASS 03-reader. Timed terminal and browser sources.
+PASS 04-app. Timed terminal and browser sources.
+PASS 05-reconnect. Timed terminal and browser sources.
+PASS 01-console. Timed terminal and browser sources.
+PASS 02-route. Timed terminal and browser sources.
+PASS 03-reader. Timed terminal and browser sources.
+PASS 04-app. Timed terminal and browser sources.
+PASS 05-reconnect. Timed terminal and browser sources.
+PASS 01-console. Timed terminal and browser sources.
+PASS 02-route. Timed terminal and browser sources.
+PASS 03-reader. Timed terminal and browser sources.
+PASS 04-app. Timed terminal and browser sources.
+PASS 05-reconnect. Timed terminal and browser sources.
