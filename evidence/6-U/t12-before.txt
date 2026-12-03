@@ -1,0 +1,2 @@
+Active guests at observation start: 10. SSH commands after power on: 0.
+FAIL T12. T12 expected the 40 cells of 'console ready>'. No matching startup row.

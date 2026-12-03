@@ -1,0 +1,4 @@
+Installed the Braille Console boot hook on the guest disk.
+Active guests at observation start: 11. SSH commands after power on: 0.
+PASS T12. Our 40 cell console row appeared within the 12 s limit after power on, with no one logged in.
+PASS Local serial console showed the same prompt.

@@ -90,3 +90,20 @@ tools/qvm down demo
 ```
 
 Machine files go to `~/qvm`. Set `QVM_STATE` to use another folder.
+
+## Start the reader at boot
+
+Build the guest programs first. Start a guest with one serial port for the display and a third port for the local console. Install the boot hook on that guest and keep its disk for the next start.
+
+```bash
+tools/qvm up demo --serial-link -- -serial pty
+bash scripts/boot-install.sh demo
+tools/qvm down demo
+tools/qvm up demo --keep --serial-link -- -serial pty
+```
+
+The quick start image runs `/boot/onboot` from its writable boot partition. The hook runs the driver on `/dev/ser2` and opens a local shell on `/dev/ser3` as `qnxuser`. Use this console on a trusted bench. Keep the console port private because the shell opens without a password. The installer leaves any other boot hook in place.
+
+Run `bash scripts/boot-install.sh demo --disable` on the running guest to skip the reader on the next boot. Keep the same disk and restart the guest. Use `tools/qvm down demo` when done.
+
+Run `bash tests/target/t12_boot.sh` in Ubuntu to check that all 40 cells appear within 12 seconds. It opens the serial display before power on and sends no SSH commands during the check. Run `bash film/make.sh boot` to record the local prompt and display together. [Boot clip](evidence/film/07-boot.mp4)

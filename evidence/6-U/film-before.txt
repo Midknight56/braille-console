@@ -1,0 +1,20 @@
+F
+======================================================================
+FAIL: test_boot_clip_requires_live_sources (test_check.SourceTests.test_boot_clip_requires_live_sources)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-U/film/test_check.py", line 89, in test_boot_clip_requires_live_sources
+    with self.assertRaisesRegex(ValueError, r"07-boot.*missing live source"):
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.009s
+
+FAILED (failures=1)
+PASS 01-console. Timed terminal and browser sources.
+PASS 02-route. Timed terminal and browser sources.
+PASS 03-reader. Timed terminal and browser sources.
+PASS 04-app. Timed terminal and browser sources.
+PASS 05-reconnect. Timed terminal and browser sources.
+PASS Refusal at 4.00 s in clip 06. Visible for at least 3 s with the same browser row.
+PASS 06-gate. Timed terminal and browser sources.

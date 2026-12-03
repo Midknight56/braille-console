@@ -57,12 +57,16 @@ class SourceTests(unittest.TestCase):
             cast = self.raw / f"{stem}.cast"
             frames = [[0, "0000.png"], [8, "0000.png"]]
             events = [[opening, "o", "qnxuser@qnx> "]]
-            if stem == CLIPS[-1]:
+            if stem == "06-gate":
                 events = [[1, "o", "Display policy loaded.\r\n"],
                           [2, "o", "Owner wrote: service ready\r\n"],
                           [refusal, "o", "Other app write: EPERM\r\n"]]
                 frames = [[0, "0000.png"], [2.5, "0001.png"],
                           [8, "0002.png" if changed else "0001.png"]]
+            if stem == "07-boot":
+                events = [[1, "o", "Power on requested. Watching the local console."],
+                          [2, "o", "console ready> "]]
+                frames = [[0, "0000.png"], [2.5, "0001.png"], [8, "0001.png"]]
             cast.write_text("\n".join(map(json.dumps, [
                 {"version": 2, "width": 80, "height": 24}, *events,
             ])) + "\n", encoding="utf-8")
@@ -79,8 +83,14 @@ class SourceTests(unittest.TestCase):
 
     def test_all_clips_require_live_sources(self):
         self.write_live_bundle()
-        (self.output / f"{CLIPS[-1]}.source.json").write_text('{"gate_table": "gate.md"}\n')
+        (self.output / "06-gate.source.json").write_text('{"gate_table": "gate.md"}\n')
         with self.assertRaisesRegex(ValueError, r"06-.*missing live source"):
+            check_sources(self.output)
+
+    def test_boot_clip_requires_live_sources(self):
+        self.write_live_bundle()
+        (self.output / "07-boot.source.json").unlink(missing_ok=True)
+        with self.assertRaisesRegex(ValueError, r"07-boot.*missing live source"):
             check_sources(self.output)
 
     def test_console_opens_on_the_live_prompt(self):

@@ -30,6 +30,7 @@ TITLES = (
     "Write from an app",
     "Restore the serial link",
     "Who may write the display",
+    "Read the console from power on",
 )
 
 
@@ -117,17 +118,22 @@ def encode(work, stem, scenes, duration, clip):
         ["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(manifest),
          "-t", str(duration), "-vf", "fps=30:start_time=0", "-an", "-c:v", "libx264",
          "-threads", "3", "-preset", "fast", "-crf", "17", "-pix_fmt", "yuv420p",
-         "-movflags", "+faststart", str(clip)], check=True, timeout=120,
+         "-movflags", "+faststart", str(clip)], stdin=subprocess.DEVNULL, check=True, timeout=120,
     )
 
 
-def render(output, work):
-    durations = []
-    for index, stem in enumerate(CLIPS):
-        scenes, duration = live_frames(output, stem, index, work)
-        clip = output / f"{stem}.mp4"
-        encode(work, stem, scenes, duration, clip)
-        if stem in STILLS:
-            extract_frame(clip, STILLS[stem], output / f"{stem}.png")
-        durations.append(Decimal(duration))
+def render_clip(output, work, stem):
+    scenes, duration = live_frames(output, stem, CLIPS.index(stem), work)
+    clip = output / f"{stem}.mp4"
+    encode(work, stem, scenes, duration, clip)
+    if stem in STILLS:
+        extract_frame(clip, STILLS[stem], output / f"{stem}.png")
+    return Decimal(duration)
+
+
+def write_captions(output, durations):
     (output / "captions.srt").write_text("\n\n".join(caption_blocks(durations)) + "\n", encoding="utf-8")
+
+
+def render(output, work):
+    write_captions(output, [render_clip(output, work, stem) for stem in CLIPS])
