@@ -1,0 +1,44 @@
+Run 1. Start UTC 2026-12-03T10:28:50Z. Machine braille-console-g8-11.
+Active guests at run start before boot: 10
+Requirement: raised priority 99th percentile under 100 ms, every press answered. Commit: 009c01d99991542a758c90f4418781f7e4268e8c
+Scope: our driver's path on QEMU. Rig B sends a routing press and release. The display owner reads the key and writes a new raw row. Rig B stops its clock when all 40 cells arrive.
+Stopped test machine braille-console-g8-11.
+PASS T11 pulse checks: silence and resumed input, stalled partial row reached all 40 cells
+Load: one continuous busy loop per guest CPU. The owner is above the load so it can answer. With the owner below both loops it cannot run while they are busy.
+default: dispatch=10 timer_pulse=10 owner=12 load=10 busy_loops=2 active_guests_at_start=12 active_guests_at_end=12 answered=1000/1000 median_ms=55.907 p99_ms=79.922 worst_ms=91.882
+Stopped test machine braille-console-g8-11.
+raised: dispatch=14 timer_pulse=14 owner=12 load=10 busy_loops=2 active_guests_at_start=14 active_guests_at_end=11 answered=1000/1000 median_ms=43.995 p99_ms=51.964 worst_ms=68.795
+Stopped test machine braille-console-g8-11.
+PASS T11: both settings answered every press and raised priority 99th percentile was under 100 ms
+Active guests at run end after shutdown: 12
+Run 1 result: PASS
+
+Run 2. Start UTC 2026-12-03T10:34:11Z. Machine braille-console-g8-11.
+Active guests at run start before boot: 11
+Requirement: raised priority 99th percentile under 100 ms, every press answered. Commit: 009c01d99991542a758c90f4418781f7e4268e8c
+Scope: our driver's path on QEMU. Rig B sends a routing press and release. The display owner reads the key and writes a new raw row. Rig B stops its clock when all 40 cells arrive.
+Stopped test machine braille-console-g8-11.
+PASS T11 pulse checks: silence and resumed input, stalled partial row reached all 40 cells
+Load: one continuous busy loop per guest CPU. The owner is above the load so it can answer. With the owner below both loops it cannot run while they are busy.
+default: dispatch=10 timer_pulse=10 owner=12 load=10 busy_loops=2 active_guests_at_start=13 active_guests_at_end=11 answered=1000/1000 median_ms=51.999 p99_ms=59.997 worst_ms=71.223
+Stopped test machine braille-console-g8-11.
+raised: dispatch=14 timer_pulse=14 owner=12 load=10 busy_loops=2 active_guests_at_start=11 active_guests_at_end=12 answered=1000/1000 median_ms=47.290 p99_ms=67.943 worst_ms=76.023
+Stopped test machine braille-console-g8-11.
+PASS T11: both settings answered every press and raised priority 99th percentile was under 100 ms
+Active guests at run end after shutdown: 11
+Run 2 result: PASS
+
+Run 3. Start UTC 2026-12-03T10:40:01Z. Machine braille-console-g8-11.
+Active guests at run start before boot: 11
+Requirement: raised priority 99th percentile under 100 ms, every press answered. Commit: 009c01d99991542a758c90f4418781f7e4268e8c
+Scope: our driver's path on QEMU. Rig B sends a routing press and release. The display owner reads the key and writes a new raw row. Rig B stops its clock when all 40 cells arrive.
+Stopped test machine braille-console-g8-11.
+PASS T11 pulse checks: silence and resumed input, stalled partial row reached all 40 cells
+Load: one continuous busy loop per guest CPU. The owner is above the load so it can answer. With the owner below both loops it cannot run while they are busy.
+default: dispatch=10 timer_pulse=10 owner=12 load=10 busy_loops=2 active_guests_at_start=12 active_guests_at_end=11 answered=1000/1000 median_ms=55.934 p99_ms=83.854 worst_ms=107.957
+Stopped test machine braille-console-g8-11.
+raised: dispatch=14 timer_pulse=14 owner=12 load=10 busy_loops=2 active_guests_at_start=12 active_guests_at_end=11 answered=1000/1000 median_ms=43.986 p99_ms=48.080 worst_ms=55.939
+Stopped test machine braille-console-g8-11.
+PASS T11: both settings answered every press and raised priority 99th percentile was under 100 ms
+Active guests at run end after shutdown: 11
+Run 3 result: PASS

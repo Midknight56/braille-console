@@ -1,0 +1,2 @@
+PASS tests/target/t11_latency.sh reports its committed requirement
+PASS tests/target/t14_alarm.sh reports its committed requirement

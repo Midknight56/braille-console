@@ -1,0 +1,50 @@
+Run 1. Start UTC 2026-12-03T10:45:13Z. Machine braille-console-g8-14.
+Active guests at run start before boot: 11
+Requirement: 99th percentile alarm to all 40 cells under 100 ms, and every alarm shown. Commit: 009c01d99991542a758c90f4418781f7e4268e8c
+PASS only root can take and release the alarm with no policy loaded.
+Rows 200/200 critical events showed on all 40 cells.
+PASS severity, buffer set, permission, key dismissal and timed shell restore.
+Scope: our driver's path on QEMU. Time from our writer just before the log call to the 40th cell at Rig B. It covers our watcher, libbrl and driver path.
+Clock. Guest log payload and writer reply carry the same start time. Rig B records arrival on the host clock. Guest clock replies on either side align the clocks.
+Load. Driver 24, watcher 23, writer 22, shell 18, both pinned busy loops 10. Active guests at start 14, at end 12.
+Estimated median 6.215 ms, 99th percentile 12.686 ms, worst 303.491 ms.
+Largest clock reply bracket 60.918 ms. Worst causal ceiling 317.985 ms, including the guest clock sample after the row.
+PASS shell writes stayed hidden during the alarm. Key dismissal and close restored the latest row.
+PASS T14. All alarms displayed, no rejected rows, 99th percentile under 100 ms.
+Stopped test machine braille-console-g8-14.
+Active guests at run end after shutdown: 9
+Run 1 result: PASS
+
+Run 2. Start UTC 2026-12-03T10:46:57Z. Machine braille-console-g8-14.
+Active guests at run start before boot: 10
+Requirement: 99th percentile alarm to all 40 cells under 100 ms, and every alarm shown. Commit: 009c01d99991542a758c90f4418781f7e4268e8c
+PASS only root can take and release the alarm with no policy loaded.
+Rows 200/200 critical events showed on all 40 cells.
+PASS severity, buffer set, permission, key dismissal and timed shell restore.
+Scope: our driver's path on QEMU. Time from our writer just before the log call to the 40th cell at Rig B. It covers our watcher, libbrl and driver path.
+Clock. Guest log payload and writer reply carry the same start time. Rig B records arrival on the host clock. Guest clock replies on either side align the clocks.
+Load. Driver 24, watcher 23, writer 22, shell 18, both pinned busy loops 10. Active guests at start 11, at end 12.
+Estimated median 6.063 ms, 99th percentile 11.264 ms, worst 23.423 ms.
+Largest clock reply bracket 59.927 ms. Worst causal ceiling 60.991 ms, including the guest clock sample after the row.
+PASS shell writes stayed hidden during the alarm. Key dismissal and close restored the latest row.
+PASS T14. All alarms displayed, no rejected rows, 99th percentile under 100 ms.
+Stopped test machine braille-console-g8-14.
+Active guests at run end after shutdown: 11
+Run 2 result: PASS
+
+Run 3. Start UTC 2026-12-03T10:48:37Z. Machine braille-console-g8-14.
+Active guests at run start before boot: 7
+Requirement: 99th percentile alarm to all 40 cells under 100 ms, and every alarm shown. Commit: 009c01d99991542a758c90f4418781f7e4268e8c
+PASS only root can take and release the alarm with no policy loaded.
+Rows 200/200 critical events showed on all 40 cells.
+PASS severity, buffer set, permission, key dismissal and timed shell restore.
+Scope: our driver's path on QEMU. Time from our writer just before the log call to the 40th cell at Rig B. It covers our watcher, libbrl and driver path.
+Clock. Guest log payload and writer reply carry the same start time. Rig B records arrival on the host clock. Guest clock replies on either side align the clocks.
+Load. Driver 24, watcher 23, writer 22, shell 18, both pinned busy loops 10. Active guests at start 10, at end 10.
+Estimated median 5.878 ms, 99th percentile 11.370 ms, worst 50.426 ms.
+Largest clock reply bracket 59.950 ms. Worst causal ceiling 65.061 ms, including the guest clock sample after the row.
+PASS shell writes stayed hidden during the alarm. Key dismissal and close restored the latest row.
+PASS T14. All alarms displayed, no rejected rows, 99th percentile under 100 ms.
+Stopped test machine braille-console-g8-14.
+Active guests at run end after shutdown: 8
+Run 3 result: PASS

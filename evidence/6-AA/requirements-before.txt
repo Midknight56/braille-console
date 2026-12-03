@@ -1,0 +1,2 @@
+FAIL tests/target/t11_latency.sh: Usage: t11_latency.sh MACHINE or t11_latency.sh --host
+FAIL tests/target/t14_alarm.sh: Usage t14_alarm.sh MACHINE or t14_alarm.sh --host
