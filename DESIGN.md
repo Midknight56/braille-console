@@ -66,3 +66,7 @@ Pan keys move across a long row. Line keys review visible rows. Typing or return
 ## Who it is for
 
 A blind field technician who must read a shell on an embedded unit that has no screen. The console reader follows the cursor, so a command and its output can be read row by row without a sighted helper. In our runs a 20 file listing (21 rows, 1507 cells) took 41 key presses to read in full, and 0 of 10000 key presses were lost while busy loops held both CPUs at the display owner's priority. The size of the group and the sources are in [the impact sources](docs/research/IMPACT-SOURCES.md).
+
+## Where the latency goes
+
+A 40 cell row is 42 bytes on the wire (the escape byte, the row command and 40 cells). At 19,200 baud with 10 bits per byte that is 21.9 ms. In T11 the median key to cells time at raised priority was 44.017 ms, so about half is the wire and about half is the guest, the owner program and the driver. Priority matters on a real unit because its own control loops run above an operator's tools: the driver must still answer a key press while those loops are busy, which is what the load in T11 stands for.

@@ -26,3 +26,18 @@ https://www.eeoc.gov/laws/guidance/visual-disabilities-workplace-and-americans-d
 > Software applications that can convert written text on a computer screen into spoken words or a braille display.
 
 The EEOC lists this as a reasonable accommodation an employer may have to give. A braille display on a unit with no screen is the same accommodation for equipment that has no desktop.
+
+## Blind and low vision people with technical degrees
+
+McDonnall, Cmar and McKnight, "College Degree Majors and Associated Earnings: Are There Differences Between People with Visual Impairments and the General Population?", Journal of Vocational Rehabilitation (2023), doi 10.3233/jvr-230044. Data: American Community Survey 2015 to 2019 five year microdata, working age college graduates.
+https://pmc.ncbi.nlm.nih.gov/articles/PMC10961939/
+
+Table 1, "With VI" column:
+
+> Engineering 35,640 5.4
+
+> Computers, Mathematics & Statistics 30,733 4.7
+
+These are the people most likely to service embedded equipment: 35,640 engineering graduates and 30,733 computer, mathematics and statistics graduates with visual impairments in the US.
+
+Note on the braille reader study above: Ryles published it in 1996, and the NFB report that quotes it is from 2009.

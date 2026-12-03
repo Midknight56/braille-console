@@ -64,7 +64,7 @@ python3 codelab/give-a-qnx-device-a-braille-display/run-lab.py
 When the guest is up, the script runs the same write you would type in a guest shell:
 
 ```bash
-printf '	' > /dev/brl-lab
+printf '\001\003\011' > /dev/brl-lab
 ```
 
 The page shows `abc` (dots 1, 12 and 14) in the first three cells and 37 blank cells. The script checks every cell, prints `PASS codelab`, then stops the browser, bridge and guest. Use `--image FOLDER` if your image is elsewhere. [Transcript](run-lab.txt)
