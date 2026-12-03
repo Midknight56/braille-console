@@ -1,0 +1,4 @@
+PASS T14 focus probe shell: row 'brl> ', cursor 5, pan 0
+PASS T14 focus probe after shell exit: row 'alarm', cursor None, pan 0
+Stopped test machine braille-console-g5-14.
+FAIL T14 focus probe. Raised priority writer waited for brlterm to exit

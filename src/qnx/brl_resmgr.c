@@ -113,6 +113,24 @@ static int display_access(const struct _msg_info *info)
 }
 
 #ifndef BRL_POLICY_HOST_TEST
+static const secpol_permission_t *alarm_permission;
+
+static int alarm_access(const struct _msg_info *info)
+{
+    uint32_t active_id;
+    if (secpol_get_policy_id(&active_id) == -1 || active_id != display_policy_id)
+        return EPERM;
+    if (active_id == SECPOL_POLICY_ID_NO_POLICY) {
+        struct _client_info client;
+        if (ConnectClientInfo(info->scoid, &client, 0) == -1 || client.cred.euid != 0)
+            return EPERM;
+        return 0;
+    }
+    if (!alarm_permission || secpol_check_permission(info, display_type, alarm_permission))
+        return EPERM;
+    return 0;
+}
+
 static int init_display_policy(const char *path)
 {
     if (secpol_get_policy_id(&display_policy_id) == -1)
@@ -124,6 +142,8 @@ static int init_display_policy(const char *path)
     display_type = secpol_type_id();
     display_permission = secpol_get_permission(NULL, "brl_display", "use",
                                                SECPOL_PERM_STRICT);
+    alarm_permission = secpol_get_permission(NULL, "brl_display", "alarm",
+                                             SECPOL_PERM_STRICT);
     return display_permission ? 0 : -1;
 }
 
@@ -155,11 +175,16 @@ struct serial_input {
 static int serial_fd;
 static int display_width = BRL_WIDTH_40;
 static struct serial_row output_row;
+static uint8_t next_wire[2 + 2 * MAX_DISPLAY_WIDTH];
+static size_t next_size;
+static uint8_t normal_cells[MAX_DISPLAY_WIDTH];
 static enum brl_table text_table = BRL_COMPUTER_8;
 static struct display_client *focus_owner;
+static struct display_client *alarm_owner;
 static struct wait_queue focus_queue = TAILQ_HEAD_INITIALIZER(focus_queue);
 static struct brl_key_event keys[KEY_CAPACITY];
 static size_t key_count;
+static bool alarm_pressed[BRL_ENTRY_BASE + 256];
 
 static uint64_t monotonic_ns(void)
 {
@@ -167,6 +192,32 @@ static uint64_t monotonic_ns(void)
     if (clock_gettime(CLOCK_MONOTONIC, &now) == -1)
         return 0;
     return (uint64_t)now.tv_sec * UINT64_C(1000000000) + now.tv_nsec;
+}
+
+static int send_output(uint64_t now)
+{
+    if (output_row.offset) {
+        int status = serial_row_send(&output_row, serial_fd, now);
+        if (status)
+            return status;
+    }
+    if (next_size) {
+        serial_row_queue(&output_row, next_wire, next_size);
+        next_size = 0;
+    }
+    return output_row.size ? serial_row_send(&output_row, serial_fd, now) : 0;
+}
+
+static int send_cells(const uint8_t *cells)
+{
+    uint64_t now = monotonic_ns();
+    if (!now)
+        return errno;
+    next_size = baum_encode_display(cells, display_width, next_wire, sizeof next_wire);
+    if (!next_size)
+        return EIO;
+    int status = send_output(now);
+    return status == EAGAIN ? 0 : status;
 }
 
 static struct display_client *client_open(resmgr_context_t *ctp, iofunc_attr_t *attr)
@@ -246,10 +297,8 @@ static bool reply_to_focus(rcvid_t rcvid)
     return MsgReply(rcvid, EOK, &reply, sizeof reply) == 0;
 }
 
-static void release_focus(void)
+static void promote_focus(void)
 {
-    focus_owner = NULL;
-    key_count = 0;
     while (!focus_owner && !TAILQ_EMPTY(&focus_queue)) {
         struct pending *request = TAILQ_FIRST(&focus_queue);
         if (reply_to_focus(request->rcvid))
@@ -267,6 +316,25 @@ static void release_focus(void)
     }
 }
 
+static void release_focus(void)
+{
+    focus_owner = NULL;
+    if (!alarm_owner) {
+        key_count = 0;
+        promote_focus();
+    }
+}
+
+static int release_alarm(void)
+{
+    alarm_owner = NULL;
+    key_count = 0;
+    int status = send_cells(normal_cells);
+    if (!focus_owner)
+        promote_focus();
+    return status;
+}
+
 static void client_free(struct display_client *client)
 {
     cancel_closed(&focus_queue, client, NULL);
@@ -274,6 +342,8 @@ static void client_free(struct display_client *client)
     iofunc_notify_remove(NULL, client->notify);
     if (focus_owner == client)
         release_focus();
+    if (alarm_owner == client)
+        release_alarm();
     free(client);
 }
 
@@ -302,9 +372,14 @@ static int display_unblock(resmgr_context_t *ctp, io_pulse_t *msg,
     return _RESMGR_NOREPLY;
 }
 
+static struct display_client *key_owner(void)
+{
+    return alarm_owner ? alarm_owner : focus_owner;
+}
+
 static size_t readable(const struct display_client *client)
 {
-    return client == focus_owner ? key_count : 0;
+    return client == key_owner() ? key_count : 0;
 }
 
 static void consume_keys(size_t count)
@@ -315,13 +390,31 @@ static void consume_keys(size_t count)
 
 int brl_queue_keys(const struct brl_key_event *events, size_t count)
 {
-    struct display_client *client = focus_owner;
-    if (!client || !count)
-        return 0;
-    if (count > KEY_CAPACITY - key_count)
+    struct display_client *client = key_owner();
+    size_t previous_count = key_count;
+    bool full = false;
+    for (size_t i = 0; i < count; ++i) {
+        struct brl_key_event event = events[i];
+        if (event.code < sizeof alarm_pressed / sizeof alarm_pressed[0]) {
+            bool was_alarm_key = alarm_pressed[event.code];
+            alarm_pressed[event.code] = event.pressed && (was_alarm_key || alarm_owner);
+            /* Keep a release with the alarm that received its press. */
+            if (was_alarm_key && !alarm_owner)
+                continue;
+        }
+        if (client) {
+            if (key_count < KEY_CAPACITY)
+                keys[key_count++] = event;
+            else
+                full = true;
+        }
+    }
+    if (full) {
+        key_count = previous_count;
         return ENOSPC;
-    memcpy(keys + key_count, events, count * sizeof keys[0]);
-    key_count += count;
+    }
+    if (!client)
+        return 0;
 
     struct pending *request;
     while (key_count && (request = TAILQ_FIRST(&client->readers))) {
@@ -388,7 +481,7 @@ static int serial_timer_pulse(message_context_t *ctp, int code, unsigned flags, 
         fputs("Braille serial peer silent\n", stderr);
     }
     if (serial_row_due(&output_row, now))
-        serial_row_send(&output_row, serial_fd, now);
+        send_output(now);
     return 0;
 }
 
@@ -479,6 +572,14 @@ static int display_control(resmgr_context_t *ctp, io_devctl_t *msg,
     if (status != _RESMGR_DEFAULT)
         return status;
     switch (msg->i.dcmd) {
+    case BRL_ALARM_TAKE:
+    case BRL_ALARM_RELEASE:
+        status = alarm_access(&ctp->info);
+        if (status)
+            return status;
+        if (msg->i.nbytes)
+            return EINVAL;
+        break;
     case BRL_SET_RAW:
     case BRL_SET_CURSOR:
     case BRL_TAKE_FOCUS:
@@ -525,9 +626,11 @@ static int display_control(resmgr_context_t *ctp, io_devctl_t *msg,
         break;
     }
     case BRL_TAKE_FOCUS:
+        if (alarm_owner == client)
+            return EBUSY;
         if (focus_owner == client)
             break;
-        if (focus_owner) {
+        if (focus_owner || alarm_owner) {
             if (client->base.ioflag & O_NONBLOCK)
                 return EAGAIN;
             return defer(&focus_queue, ctp, client, 0);
@@ -538,6 +641,24 @@ static int display_control(resmgr_context_t *ctp, io_devctl_t *msg,
         if (focus_owner != client)
             return EACCES;
         release_focus();
+        break;
+    case BRL_ALARM_TAKE:
+        if (alarm_owner == client)
+            break;
+        if (alarm_owner || focus_owner == client)
+            return EBUSY;
+        alarm_owner = client;
+        key_count = 0;
+        next_size = 0;
+        if (!output_row.offset)
+            output_row.size = 0;
+        break;
+    case BRL_ALARM_RELEASE:
+        if (alarm_owner != client)
+            return EACCES;
+        status = release_alarm();
+        if (status)
+            return status;
         break;
     default:
         return _RESMGR_DEFAULT;
@@ -557,13 +678,12 @@ static int display_write(resmgr_context_t *ctp, io_write_t *msg, struct display_
         return ENOSYS;
     size_t count = _IO_WRITE_GET_NBYTES(msg);
     if (count) {
-        if (focus_owner != client)
+        if (focus_owner != client && alarm_owner != client)
             return EACCES;
         if (client->raw && count > (size_t)display_width)
             return EMSGSIZE;
         char text[4 * (MAX_DISPLAY_WIDTH + 1) + 1];
         uint8_t cells[MAX_DISPLAY_WIDTH] = {0};
-        uint8_t wire[2 + 2 * MAX_DISPLAY_WIDTH];
         size_t limit = brl_text_limit(display_width);
         size_t received = !client->raw && count > limit ? limit + 1 : count;
         void *payload = client->raw ? (void *)cells : (void *)text;
@@ -582,21 +702,13 @@ static int display_write(resmgr_context_t *ctp, io_write_t *msg, struct display_
             if (client->cursor >= 0)
                 cells[client->cursor] |= CURSOR_DOTS;
         }
-        size_t size = baum_encode_display(cells, display_width, wire, sizeof wire);
-        if (!size)
-            return EIO;
-        uint64_t now = monotonic_ns();
-        if (!now)
-            return errno;
-        if (!serial_row_queue(&output_row, wire, size)) {
-            status = serial_row_send(&output_row, serial_fd, now);
+        if (focus_owner == client)
+            memcpy(normal_cells, cells, display_width);
+        if (!alarm_owner || alarm_owner == client) {
+            status = send_cells(cells);
             if (status)
                 return status;
-            serial_row_queue(&output_row, wire, size);
         }
-        status = serial_row_send(&output_row, serial_fd, now);
-        if (status && status != EAGAIN)
-            return status;
     }
     _IO_SET_WRITE_NBYTES(ctp, count);
     return _RESMGR_NPARTS(0);

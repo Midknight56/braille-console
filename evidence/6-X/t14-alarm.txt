@@ -1,0 +1,22 @@
+PASS only root can take and release the alarm with no policy loaded.
+Rows 200/200 critical events showed on all 40 cells.
+PASS severity, buffer set, permission, key dismissal and timed shell restore.
+Scope. Time from our writer just before the log call to the 40th cell at Rig B. It covers our watcher, libbrl and driver path.
+Clock. Guest log payload and writer reply carry the same start time. Rig B records arrival on the host clock. Guest clock replies on either side align the clocks.
+Load. Driver 24, watcher 23, writer 22, shell 18, both pinned busy loops 10. Active guests at start 12, at end 11.
+Estimated median 6.095 ms, 99th percentile 16.413 ms, worst 475.548 ms.
+Largest clock reply bracket 56.816 ms. Worst causal ceiling 490.005 ms, including the guest clock sample after the row.
+PASS shell writes stayed hidden during the alarm. Key dismissal and close restored the latest row.
+PASS T14. All alarms displayed, no rejected rows, worst case below 500 ms.
+Stopped test machine braille-console-g5-1.
+PASS only root can take and release the alarm with no policy loaded.
+Rows 200/200 critical events showed on all 40 cells.
+PASS severity, buffer set, permission, key dismissal and timed shell restore.
+Scope. Time from our writer just before the log call to the 40th cell at Rig B. It covers our watcher, libbrl and driver path.
+Clock. Guest log payload and writer reply carry the same start time. Rig B records arrival on the host clock. Guest clock replies on either side align the clocks.
+Load. Driver 24, watcher 23, writer 22, shell 18, both pinned busy loops 10. Active guests at start 11, at end 14.
+Estimated median 6.199 ms, 99th percentile 11.885 ms, worst 249.559 ms.
+Largest clock reply bracket 60.881 ms. Worst causal ceiling 263.007 ms, including the guest clock sample after the row.
+PASS shell writes stayed hidden during the alarm. Key dismissal and close restored the latest row.
+PASS T14. All alarms displayed, no rejected rows, worst case below 550 ms.
+Stopped test machine braille-console-g5-1.
