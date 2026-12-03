@@ -54,3 +54,7 @@ The [converter](src/core/tables.c) maps UTF8 text to cells. Each cell uses one b
 [brlterm](src/brlterm/brlterm.c) runs a shell in a pseudo terminal, which gives the shell a terminal it can read and write. It mirrors shell output to the console and keeps a 24 row by 80 column screen model. It shows one window of the current row on the display.
 
 Pan keys move across a long row. Line keys review visible rows. Typing or returning to the cursor row resumes cursor tracking. A routing key on the cursor row sends arrow keys to the shell or editor. The cursor moves when that program draws its new position. [Console controls](src/brlterm/README.md) · [Console test](evidence/6-D/t5-after.txt)
+
+## Who it is for
+
+A blind field technician who must read a shell on an embedded unit that has no screen. The console reader follows the cursor, so a command and its output can be read row by row without a sighted helper. In our runs a 20 file listing (21 rows, 1507 cells) took 41 key presses to read in full, and 0 of 10000 key presses were lost while busy loops held both CPUs at the display owner's priority. The size of the group and the sources are in [the impact sources](docs/research/IMPACT-SOURCES.md).
