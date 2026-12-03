@@ -49,7 +49,7 @@ if [[ -n ${BRL_T3_DRIVER:-} ]]; then
     install -m 700 "$BRL_T3_DRIVER" "$driver"
 else
     "${cc[@]}" src/qnx/brl_resmgr.c src/qnx/serial.c src/core/baum.c \
-        src/core/tables.c -o "$driver"
+        src/core/tables.c -lsecpol -o "$driver"
 fi
 test -f "$driver"
 

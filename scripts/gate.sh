@@ -44,5 +44,10 @@ printf '| RIG | Rig A and rig B show 40 cells and send keys | %s |\n' "$rig"
 t7=RED
 if bash tests/target/t7_faults.sh "$machine" >&2; then t7=PASS; fi
 printf '| T7 | Lost connection, bad bytes and silent display | %s |\n' "$t7"
+t8=RED
+if bash tests/host/test_policy.sh >&2 &&
+    bash tests/target/t8_policy.sh "${BRL_T8_MACHINE:-braille-console-g1-8}" >&2; then t8=PASS
+fi
+printf '| T8 | Display owner policy on rig B | %s |\n' "$t8"
 [[ $result == PASS && $device_red == 0 && $t1 == PASS && $t3 == PASS &&
-   $t4 == PASS && $t5 == PASS && $rig == PASS && $t7 == PASS ]]
+   $t4 == PASS && $t5 == PASS && $rig == PASS && $t7 == PASS && $t8 == PASS ]]
