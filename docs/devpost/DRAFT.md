@@ -1,6 +1,6 @@
 # Braille Console
 
-A braille display for QNX 8.0. Read the shell by touch, and let any app write braille through one device file.
+A braille display for QNX 8.0. Read the shell by touch, and let any app write braille through one device file. [Build](../../BUILD.md)
 <!-- 110 characters -->
 
 ## Judging criteria at a glance
@@ -15,7 +15,7 @@ A braille display for QNX 8.0. Read the shell by touch, and let any app write br
 
 ## In short
 
-Braille Console adds a 40 cell braille display to QNX 8.0. Run `brlterm` to read the shell by touch. Use `brlsay` or the C library to show a line of text from any program. Both go through one device file and take turns owning the display.
+Braille Console adds a 40 cell braille display to QNX 8.0. Run `brlterm` to read the shell by touch. Use `brlsay` or the C library to show a line of text from any program. Both go through one device file and take turns owning the display. [Build](../../BUILD.md) · [Design](../../DESIGN.md)
 
 ## What it does
 
@@ -64,9 +64,9 @@ Give a QNX device a braille display. [`codelab/give-a-qnx-device-a-braille-displ
 
 ## Video guide
 
-- 0:00 A QNX console, read by touch.
-- 0:10 List files. Pan along a long line. Jump to a cell.
-- 0:32 An independent reader shows the same text.
-- 0:40 Any app can write braille with one call.
-- 0:48 The link drops. The display comes back.
-- 1:01 The owner writes. The other app is refused by the security policy.
+- 0:00 A QNX console, read by touch. [Captions](../../evidence/film/captions.srt)
+- 0:10 List files. Pan along a long line. Jump to a cell. [Captions](../../evidence/film/captions.srt)
+- 0:32 An independent reader shows the same text. [Captions](../../evidence/film/captions.srt)
+- 0:40 Any app can write braille with one call. [Captions](../../evidence/film/captions.srt)
+- 0:48 The link drops. The display comes back. [Captions](../../evidence/film/captions.srt)
+- 1:01 The owner writes. The other app is refused by the security policy. [Captions](../../evidence/film/captions.srt)
