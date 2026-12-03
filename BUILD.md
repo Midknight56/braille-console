@@ -107,3 +107,20 @@ The quick start image runs `/boot/onboot` from its writable boot partition. The 
 Run `bash scripts/boot-install.sh demo --disable` on the running guest to skip the reader on the next boot. Keep the same disk and restart the guest. Use `tools/qvm down demo` when done.
 
 Run `bash tests/target/t12_boot.sh` in Ubuntu to check that all 40 cells appear within 12 seconds. It opens the serial display before power on and sends no SSH commands during the check. Run `bash film/make.sh boot` to record the local prompt and display together. [Boot clip](evidence/film/07-boot.mp4)
+
+## Real displays
+
+We have not run the driver on a physical display. These are the facts a technician needs to try one. [Sources](docs/research/REAL-DISPLAYS.md)
+
+The driver speaks the Baum Escape protocol at 19,200 baud, 8 data bits, no parity. BRLTTY uses the same protocol and settings for its Baum displays. [Serial settings](src/qnx/serial.c)
+
+| Display | Cells | Link | Adapter |
+| --- | --- | --- | --- |
+| Vario 40 | 40 | USB, FTDI serial chip | none |
+| SuperVario 40 | 40 | USB, FTDI serial chip | none |
+| PocketVario | 24 | USB, FTDI serial chip | none |
+| Any Baum Escape display with a serial port | 40 or 80 | RS232 | a USB to RS232 adapter if the computer has no serial port |
+
+On QNX, start the USB serial driver `devc-serusb`, which has FTDI, Prolific and CDC ACM modules. Find the new port with `ls /dev/ser*` and pass it to the driver with `-d`. Add `-w 80` for an 80 cell unit.
+
+Two things we have not checked. We do not know if `devc-serusb` binds the Baum USB ids without extra options. The Orbit Reader models use USB HID (a keyboard style link), not this serial protocol, so this driver does not run them.
