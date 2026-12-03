@@ -343,7 +343,7 @@ def interrupt(_signal, _frame):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
-    parser.add_argument("--prefix", default="l3-sol-c")
+    parser.add_argument("--prefix", default="braille-console-g3")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,26}", args.prefix):
         parser.error("Invalid guest name prefix")

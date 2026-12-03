@@ -8,5 +8,5 @@ Responses suppressed on the connected peer.
 Peer removed during use. Device status stayed available.
 Reconnected peer received all 40 cells of the new row.
 Pending read received the expected key after reconnect.
-Stopped test machine l3-sol-b-6.
+Stopped test machine braille-console-g2-6.
 PASS T7: bad input, silence, removal and recovery.

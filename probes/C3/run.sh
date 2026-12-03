@@ -7,7 +7,7 @@ if [[ ! -f guest.c ]]; then
     exit 1
 fi
 
-vm=l3-sol-e-1
+vm=braille-console-g5-1
 qemu=/usr/bin/qemu-system-x86_64
 build=$(mktemp -d)
 owns_vm=0

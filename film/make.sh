@@ -5,7 +5,7 @@ PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/tools:$PATH"; export PATH
 set -eo pipefail
 cd -- "$(dirname -- "$0")/.."
 mode=${1:-capture}
-prefix=${2:-l3-sol-c}
+prefix=${2:-braille-console-g3}
 if [[ $mode != capture && $mode != check ]] || [[ ! $prefix =~ ^[a-z0-9][a-z0-9-]{0,26}$ ]]; then
     echo "Usage: bash film/make.sh [capture|check] [guest prefix]" >&2
     exit 2

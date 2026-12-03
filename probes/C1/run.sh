@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 set -eo pipefail
 
-machine=l3-sol-d-1
+machine=braille-console-g4-1
 display_port=35773
 api_display=22
 api_port=$((4101 + api_display))

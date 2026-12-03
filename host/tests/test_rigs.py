@@ -286,7 +286,7 @@ def rig_b(prefix, work, guest, browser_bin):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("machine_prefix", nargs="?", default="l3-sol-d")
+    parser.add_argument("machine_prefix", nargs="?", default="braille-console-g4")
     parser.add_argument("--browser", default=os.environ.get("BRAILLE_BROWSER") or
                         next((exe for name in ("chrome-headless-shell", "chromium", "google-chrome")
                               if (exe := shutil.which(name))), None))

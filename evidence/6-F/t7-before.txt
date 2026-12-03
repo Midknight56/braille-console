@@ -6,5 +6,5 @@ Invalid framing produced no key.
 Responses suppressed on the connected peer.
 Peer removed during use. Device status stayed available.
 Reconnected peer received all 40 cells of the new row.
-Stopped test machine l3-sol-b-6.
+Stopped test machine braille-console-g2-6.
 FAIL T7: Client did not receive the expected key after reconnect
