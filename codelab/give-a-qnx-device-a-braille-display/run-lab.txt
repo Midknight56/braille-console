@@ -1,0 +1,13 @@
+The random work folder name is shown as braille-lab-WORK. Everything else is the command output as printed.
+$ /usr/bin/qemu-system-x86_64 --version
+QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
+$ bash -c 'source ~/qnx800/qnxsdp-env.sh && qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude -Isrc/core -Isrc/qnx codelab/give-a-qnx-device-a-braille-display/brl-lab.c src/core/baum.c src/qnx/serial.c -o "$1"' build-lab /tmp/braille-lab-WORK/brl-lab
+$ qvm up braille-console-g3 --serial-link --qemu /usr/bin/qemu-system-x86_64
+$ qvm info braille-console-g3
+$ qvm put braille-console-g3 /tmp/braille-lab-WORK/brl-lab /tmp/
+$ qvm ssh braille-console-g3 'echo qnxuser | sudo -S -p '"'"''"'"' sh -c '"'"'/tmp/brl-lab /dev/ser2 </dev/null >/tmp/brl-lab.log 2>&1 &'"'"' && waitfor /dev/brl-lab 10'
+$ /usr/bin/python3 host/brl-view/bridge.py --serial-port 22315 --http-port 0
+$ qvm ssh braille-console-g3 'printf '"'"'\001\003\011'"'"' > /dev/brl-lab'
+Page drew abc: 1 | 12 | 14, then 37 blank cells.
+Stopped test machine braille-console-g3.
+PASS codelab. The lab service drew abc in the browser page.

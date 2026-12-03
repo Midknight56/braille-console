@@ -5,13 +5,13 @@ A braille display for QNX 8.0. Read the shell by touch, and let any app write br
 
 ## Judging criteria at a glance
 
-**Technological Implementation.** A QNX resource manager owns /dev/brl0. It sends each row to the display over a serial port and passes key events back to the program that owns the display. 128 key events passed on a fresh boot. [Check it](../../evidence/6-B/t4-after.txt)
+**Technological Implementation.** A QNX resource manager receives text, sends one row of 40 Baum cells over a serial port and delivers key events to the app that owns the display. 128 key events passed on a fresh boot. Check it: [Driver](../../src/qnx/brl_resmgr.c) · [Key test](../../evidence/6-B/t4-after.txt)
 
-**Design.** The console reader follows the cursor, pans along long lines and lets a routing key place the cursor in an editor. A routing key placed the cursor at cell 5. [Check it](../../evidence/6-D/t5-after.txt)
+**Design.** The console reader follows the cursor. It lets a reader review earlier rows, pan across a long line and use a routing key to place the cursor in an editor. One scripted session covers a file listing, a long line and a saved edit. A routing key placed the cursor at cell 5. Check it: [Console reader](../../src/brlterm/brlterm.c) · [Scripted session](../../evidence/6-D/t5-after.txt)
 
-**Potential Impact.** Any program can show braille with one C call, and a blind engineer can read shell output by touch on the device itself. 200 text cases matched an independent reader. [Check it](../../evidence/6-B/t3-after.txt)
+**Potential Impact.** The user is a blind field technician who has to read a shell on an embedded unit with no screen, such as a controller in a plant or a vehicle. In the US alone, 4.6 million adults aged 18 to 64 have vision difficulty, and only 47% of people aged 16 to 64 with vision difficulty are in the labour force, against 75% of others. Among braille readers in one study, 44% were unemployed, against 77% of blind people who read print, and the US EEOC names a braille display as a workplace accommodation. With Braille Console the technician read a 20 file listing (21 rows, 1507 cells) with 41 key presses, and 0 of 10000 key presses were lost while two busy loops held both CPUs at the display owner's priority. QNX fits because the unit needs no screen or desktop: the driver is an ordinary QNX resource manager, so any app can show braille through one device file. Check it: the [sources](../../docs/research/IMPACT-SOURCES.md), the [listing run](../../evidence/6-R/t10-listing.txt), the [key load run](../../evidence/6-R/t9-keys-load.txt) and the [app interface](../../src/libbrl/libbrl.h).
 
-**Innovation & AI Creativity.** One device file gives the shell and every app a shared display that they take turns to own. A browser page shows the same dots and sends routing keys, so a judge can try both directions with no display hardware. In the judge run, a click on the page sent routing key 3 to the guest. [Check it](../../evidence/6-G/judge-path.txt)
+**Innovation & AI Creativity.** One device file gives shell users and apps a shared braille display. A browser page shows the same dots and sends routing keys, so a judge can try both directions without display hardware. With a QNX security policy loaded, the driver checks a permission of its own on every write, key read and request to own the display, so only programs of the owner type can use it; others get a refusal and the dots do not change. No AI is used: a braille reader trusts every dot, so the same text must give the same cells every time, and a guessed cell would be a wrong letter under a finger. All 10 gate rows passed in each of 3 runs on fresh machines, on commit 857a2f8. In the judge run, a click on the page sent routing key 3 to the guest. Check it: [Browser display](../../host/brl-view/display.js) · [Judge proof](../../evidence/6-G/judge-path.txt) · [Gate, 3 runs](../../evidence/gate/gate-3-runs-2026-12-03.md)
 
 ## In short
 
@@ -69,4 +69,4 @@ Give a QNX device a braille display. [`codelab/give-a-qnx-device-a-braille-displ
 - 0:32 An independent reader shows the same text.
 - 0:40 Any app can write braille with one call.
 - 0:48 The link drops. The display comes back.
-- 1:01 Every test passes on a fresh boot.
+- 1:01 The owner writes. The other app is refused by the security policy.

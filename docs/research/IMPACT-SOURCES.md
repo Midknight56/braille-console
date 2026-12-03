@@ -10,3 +10,19 @@ Fetched and read on 3 Dec 2026. Each quote is copied from the page at the addres
 
 What these numbers do not say: how many of these people use braille, or work on embedded devices. We found no
 source for either, so the README does not claim one.
+
+## Braille readers at work
+
+National Federation of the Blind Jernigan Institute, "The Braille Literacy Crisis in America" (report, 26 March 2009), quoting Ryles (1996):
+https://nfb.org/images/nfb/documents/pdf/braille_literacy_report_web.pdf
+
+> She found that 44 percent of the Braille-reading group, as compared to 77 percent of the print-reading group, were unemployed.
+
+The study is old and small. We quote it because it is about braille readers themselves, the people who would use this display at work. We found no count of braille display users in embedded or industrial jobs.
+
+US Equal Employment Opportunity Commission, "Visual Disabilities in the Workplace and the Americans with Disabilities Act" (2023):
+https://www.eeoc.gov/laws/guidance/visual-disabilities-workplace-and-americans-disabilities-act
+
+> Software applications that can convert written text on a computer screen into spoken words or a braille display.
+
+The EEOC lists this as a reasonable accommodation an employer may have to give. A braille display on a unit with no screen is the same accommodation for equipment that has no desktop.

@@ -12,7 +12,7 @@ Duration: 02:00
 
 Build a QNX resource manager, a service that gives an app a file it can write. Your service accepts up to 40 raw dot bytes at `/dev/brl-lab` and shows them on a Baum display.
 
-Use the kit and image listed in [Build and run](../../BUILD.md). For the live exercise, start the display and fresh guest as shown in the Rig A section. Keep the full entry driver stopped so the lab service has the serial port to itself.
+Use the kit and image listed in [Build and run](../../BUILD.md), section Judge path. Rig B. The live step uses stock QEMU and shows the cells in a browser page, so you need no display hardware and no QEMU build of your own.
 
 Open [the lab source](brl-lab.c) alongside this guide. Write the pieces below in order or build the supplied source at the end.
 
@@ -54,32 +54,22 @@ Use `resmgr_attach` to bind `/dev/brl-lab` to the handlers as a write only chara
 
 Duration: 05:00
 
-Build the guest programs in [Build and run](../../BUILD.md) first so the output folder exists. Then run this from the project folder on the host.
+Run this from the project folder on the host. It builds the lab with `qcc`, boots a fresh guest with stock QEMU, starts the lab service on the second serial port and opens the browser page on the other end of that port.
 
 ```bash
 source ~/qnx800/qnxsdp-env.sh
-qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude -Isrc/core -Isrc/qnx \
-    codelab/give-a-qnx-device-a-braille-display/brl-lab.c src/core/baum.c src/qnx/serial.c \
-    -o build/x86_64/brl-lab
+python3 codelab/give-a-qnx-device-a-braille-display/run-lab.py
 ```
 
-Copy the lab binary to the fresh guest with the same account used in Rig A.
+When the guest is up, the script runs the same write you would type in a guest shell:
 
 ```bash
-scp -P 2222 build/x86_64/brl-lab qnxuser@127.0.0.1:/tmp/
+printf '	' > /dev/brl-lab
 ```
 
-In the guest, launch the lab service. Then write three cells from a second guest session.
+The page shows `abc` (dots 1, 12 and 14) in the first three cells and 37 blank cells. The script checks every cell, prints `PASS codelab`, then stops the browser, bridge and guest. Use `--image FOLDER` if your image is elsewhere. [Transcript](run-lab.txt)
 
-```bash
-sudo /tmp/brl-lab /dev/ser2
-```
-
-```bash
-printf '\001\003\011' > /dev/brl-lab
-```
-
-The Rig A readout shows `abc` and 37 blank cells. Stop the lab with Ctrl+C. Shut down the guest and display as shown in the build guide.
+To try it by hand, start a guest as in the build guide, copy `brl-lab` to it, run `sudo /tmp/brl-lab /dev/ser2` and write the bytes from a second guest session. Keep the full entry driver stopped so the lab service has the serial port to itself.
 
 ## Read the full driver
 
