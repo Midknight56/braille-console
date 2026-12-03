@@ -1,6 +1,12 @@
 /* Copyright 2026 Adrian Ferguson
  * SPDX-License-Identifier: Apache-2.0 */
 #ifndef BRL_POLICY_HOST_TEST
+#include <errno.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#ifndef BRL_SERIAL_HOST_TEST
 struct display_client;
 #define IOFUNC_OCB_T struct display_client
 #define RESMGR_OCB_T struct display_client
@@ -8,13 +14,12 @@ struct display_client;
 #include <sys/dispatch.h>
 #include <sys/queue.h>
 #include <secpol/secpol.h>
-#include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
-#include <stdbool.h>
+#include <pthread.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include <time.h>
 #include <unistd.h>
 #include "baum.h"
@@ -23,6 +28,73 @@ struct display_client;
 #include "tables.h"
 #endif
 
+enum {
+    DISPLAY_WIDTH = 40,
+    SERIAL_SILENCE_NS = 500000000,
+    ROW_REFRESH_NS = 50000000,
+    TIMER_TICK_NS = 10000000
+};
+
+struct serial_watch {
+    uint64_t last_input;
+    bool silent;
+};
+
+struct serial_row {
+    uint8_t bytes[2 + 2 * DISPLAY_WIDTH];
+    size_t size, offset;
+    uint64_t retry_at;
+};
+
+/* The port implementation also exposes the accepted byte count on error. */
+int serial_write(int fd, const uint8_t *bytes, size_t count, size_t *sent);
+
+static bool serial_silence_check(struct serial_watch *watch, uint64_t now)
+{
+    if (watch->silent || now - watch->last_input < SERIAL_SILENCE_NS)
+        return false;
+    watch->silent = true;
+    return true;
+}
+
+static bool serial_receive(struct serial_watch *watch, uint64_t now)
+{
+    bool was_silent = watch->silent;
+    watch->silent = false;
+    watch->last_input = now;
+    return was_silent;
+}
+
+static bool serial_row_due(const struct serial_row *row, uint64_t now)
+{
+    return row->size != 0 && now >= row->retry_at;
+}
+
+static bool serial_row_queue(struct serial_row *row, const uint8_t *bytes, size_t size)
+{
+    if (row->offset)
+        return false;
+    memcpy(row->bytes, bytes, size);
+    row->size = size;
+    return true;
+}
+
+static int serial_row_send(struct serial_row *row, int fd, uint64_t now)
+{
+    size_t sent;
+    int error = serial_write(fd, row->bytes + row->offset, row->size - row->offset, &sent);
+    row->offset += sent;
+    if (row->offset == row->size) {
+        row->size = 0;
+        row->offset = 0;
+    } else {
+        row->retry_at = now + ROW_REFRESH_NS;
+    }
+    return error;
+}
+#endif
+
+#ifndef BRL_SERIAL_HOST_TEST
 static uint32_t display_policy_id, display_type;
 static const secpol_permission_t *display_permission;
 
@@ -53,7 +125,7 @@ static int init_display_policy(const char *path)
     return display_permission ? 0 : -1;
 }
 
-enum { DISPLAY_WIDTH = 40, KEY_CAPACITY = 256, CURSOR_DOTS = 0xc0 };
+enum { KEY_CAPACITY = 256, CURSOR_DOTS = 0xc0 };
 
 struct pending {
     TAILQ_ENTRY(pending) link;
@@ -75,14 +147,24 @@ struct display_client {
 struct serial_input {
     struct baum_decoder decoder;
     struct baum_keys keys;
+    struct serial_watch watch;
 };
 
 static int serial_fd;
+static struct serial_row output_row;
 static enum brl_table text_table = BRL_COMPUTER_8;
 static struct display_client *focus_owner;
 static struct wait_queue focus_queue = TAILQ_HEAD_INITIALIZER(focus_queue);
 static struct brl_key_event keys[KEY_CAPACITY];
 static size_t key_count;
+
+static uint64_t monotonic_ns(void)
+{
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now) == -1)
+        return 0;
+    return (uint64_t)now.tv_sec * UINT64_C(1000000000) + now.tv_nsec;
+}
 
 static struct display_client *client_open(resmgr_context_t *ctp, iofunc_attr_t *attr)
 {
@@ -269,14 +351,15 @@ static int serial_ready(select_context_t *ctp, int fd, unsigned flags, void *han
             perror("read braille port");
         return 0;
     }
+    if (count == 0)
+        return 0;
+    uint64_t time_ns = monotonic_ns();
+    if (time_ns && serial_receive(&input->watch, time_ns))
+        fputs("Braille serial input resumed\n", stderr);
     for (int i = 0; i < count; ++i) {
         struct baum_packet packet;
         if (!baum_decode_byte(&input->decoder, bytes[i], &packet))
             continue;
-        struct timespec now;
-        if (clock_gettime(CLOCK_MONOTONIC, &now) == -1)
-            continue;
-        uint64_t time_ns = (uint64_t)now.tv_sec * UINT64_C(1000000000) + now.tv_nsec;
         struct brl_key_event events[16];
         int n = baum_decode_keys(&input->keys, &packet, time_ns, events,
                                  sizeof events / sizeof events[0]);
@@ -284,6 +367,43 @@ static int serial_ready(select_context_t *ctp, int fd, unsigned flags, void *han
             brl_queue_keys(events, n);
     }
     return 0;
+}
+
+static int serial_timer_pulse(message_context_t *ctp, int code, unsigned flags, void *handle)
+{
+    (void)ctp;
+    (void)code;
+    (void)flags;
+    struct serial_input *input = handle;
+    uint64_t now = monotonic_ns();
+    if (!now)
+        return 0;
+    if (serial_silence_check(&input->watch, now)) {
+        input->decoder = (struct baum_decoder){0};
+        fputs("Braille serial peer silent\n", stderr);
+    }
+    if (serial_row_due(&output_row, now))
+        serial_row_send(&output_row, serial_fd, now);
+    return 0;
+}
+
+static int start_serial_timer(dispatch_t *dispatch, struct serial_input *input,
+                              int priority, timer_t *timer)
+{
+    int code = pulse_attach(dispatch, MSG_FLAG_ALLOC_PULSE, 0, serial_timer_pulse, input);
+    if (code == -1)
+        return -1;
+    int coid = message_connect(dispatch, MSG_FLAG_SIDE_CHANNEL);
+    if (coid == -1)
+        return -1;
+    struct sigevent event;
+    SIGEV_PULSE_INIT(&event, coid, priority, code, 0);
+    if (timer_create(CLOCK_MONOTONIC, &event, timer) == -1)
+        return -1;
+    const struct itimerspec tick = {
+        .it_value = {.tv_nsec = TIMER_TICK_NS}, .it_interval = {.tv_nsec = TIMER_TICK_NS}
+    };
+    return timer_settime(*timer, 0, &tick, NULL);
 }
 
 static int display_read(resmgr_context_t *ctp, io_read_t *msg, struct display_client *client)
@@ -456,8 +576,17 @@ static int display_write(resmgr_context_t *ctp, io_write_t *msg, struct display_
         size_t size = baum_encode_display(cells, sizeof cells, wire, sizeof wire);
         if (!size)
             return EIO;
-        status = serial_send(serial_fd, wire, size);
-        if (status)
+        uint64_t now = monotonic_ns();
+        if (!now)
+            return errno;
+        if (!serial_row_queue(&output_row, wire, size)) {
+            status = serial_row_send(&output_row, serial_fd, now);
+            if (status)
+                return status;
+            serial_row_queue(&output_row, wire, size);
+        }
+        status = serial_row_send(&output_row, serial_fd, now);
+        if (status && status != EAGAIN)
             return status;
     }
     _IO_SET_WRITE_NBYTES(ctp, count);
@@ -466,7 +595,8 @@ static int display_write(resmgr_context_t *ctp, io_write_t *msg, struct display_
 
 static int usage(void)
 {
-    fputs("usage: brl-baum [-d SERIAL_DEVICE] [-t english] [-P POLICY_FILE]\n", stderr);
+    fputs("usage: brl-baum [-d SERIAL_DEVICE] [-t english] [-P POLICY_FILE] [-p PRIORITY]\n",
+          stderr);
     return EXIT_FAILURE;
 }
 
@@ -474,14 +604,23 @@ int main(int argc, char **argv)
 {
     const char *path = "/dev/ser2";
     const char *policy_path = NULL;
+    int priority = 0;
     int option;
-    while ((option = getopt(argc, argv, "d:t:P:")) != -1) {
+    while ((option = getopt(argc, argv, "d:t:P:p:")) != -1) {
         if (option == 'd')
             path = optarg;
         else if (option == 't' && strcmp(optarg, "english") == 0)
             text_table = BRL_ENGLISH_UNCONTRACTED;
         else if (option == 'P')
             policy_path = optarg;
+        else if (option == 'p') {
+            char *end;
+            errno = 0;
+            long parsed = strtol(optarg, &end, 10);
+            if (errno || end == optarg || *end || parsed < 1 || parsed > INT_MAX)
+                return usage();
+            priority = (int)parsed;
+        }
         else
             return usage();
     }
@@ -496,7 +635,28 @@ int main(int argc, char **argv)
         perror(path);
         return EXIT_FAILURE;
     }
-    dispatch_t *dispatch = dispatch_create();
+    dispatch_t *dispatch;
+    int policy;
+    struct sched_param sched;
+    int status = pthread_getschedparam(pthread_self(), &policy, &sched);
+    if (!status && priority)
+        status = pthread_setschedprio(pthread_self(), priority);
+    if (status) {
+        errno = status;
+        perror("braille dispatch priority");
+        return EXIT_FAILURE;
+    }
+    if (priority) {
+        int channel = ChannelCreate(_NTO_CHF_FIXED_PRIORITY | _NTO_CHF_UNBLOCK |
+                                    _NTO_CHF_DISCONNECT);
+        if (channel == -1) {
+            perror("braille dispatch channel");
+            return EXIT_FAILURE;
+        }
+        dispatch = dispatch_create_channel(channel, 0);
+    } else {
+        dispatch = dispatch_create();
+    }
     if (!dispatch) {
         perror("dispatch_create");
         return EXIT_FAILURE;
@@ -525,10 +685,16 @@ int main(int argc, char **argv)
         perror(BRL_DEVICE);
         return EXIT_FAILURE;
     }
-    struct serial_input input = {0};
+    struct serial_input input = {.watch.last_input = monotonic_ns()};
     if (select_attach(dispatch, NULL, serial_fd, SELECT_FLAG_READ,
                       serial_ready, &input) == -1) {
         perror("watch braille port");
+        return EXIT_FAILURE;
+    }
+    int pulse_priority = priority ? priority : sched.sched_priority;
+    timer_t timer;
+    if (!input.watch.last_input || start_serial_timer(dispatch, &input, pulse_priority, &timer) == -1) {
+        perror("braille serial timer");
         return EXIT_FAILURE;
     }
     dispatch_context_t *ctx = dispatch_context_alloc(dispatch);
@@ -536,6 +702,8 @@ int main(int argc, char **argv)
         perror("dispatch_context_alloc");
         return EXIT_FAILURE;
     }
+    fprintf(stderr, "Braille dispatch priority %d, timer pulse priority %d\n",
+            pulse_priority, pulse_priority);
     for (;;) {
         dispatch_context_t *ready = dispatch_block(ctx);
         if (!ready) {
@@ -548,4 +716,5 @@ int main(int argc, char **argv)
         dispatch_handler(ctx);
     }
 }
+#endif
 #endif

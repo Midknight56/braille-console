@@ -1,0 +1,4 @@
+make: Entering directory '/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-T/tests/host'
+make: Nothing to be done for 'all'.
+make: Leaving directory '/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-T/tests/host'
+PASS build: host tools and x86_64 guest programs

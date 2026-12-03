@@ -1,0 +1,6 @@
+In file included from tests/host/test_serial_deadlines.c:10:
+tests/host/../../src/qnx/brl_resmgr.c:7:10: fatal error: sys/iofunc.h: No such file or directory
+    7 | #include <sys/iofunc.h>
+      |          ^~~~~~~~~~~~~~
+compilation terminated.
+Host test exit: 1

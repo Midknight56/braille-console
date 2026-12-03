@@ -1,0 +1,6 @@
+QNX_HOST=/home/qnx/qnx800/host/linux/x86_64
+QNX_TARGET=/home/qnx/qnx800/target/qnx
+MAKEFLAGS=-I/home/qnx/qnx800/target/qnx/usr/include
+Stopped test machine braille-console-g1-1.
+FAIL T11: Display driver did not start. brl-baum-stall: illegal option -- p
+usage: brl-baum [-d SERIAL_DEVICE] [-t english] [-P POLICY_FILE]
