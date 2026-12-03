@@ -31,6 +31,12 @@ The driver speaks the display's packet protocol over a QNX serial port. Separate
 
 The browser display connects to the same serial port from the host. It draws the 40 cells and sends display keys and routing keys back. [Browser display](../../host/brl-view/display.js) · [Bridge](../../host/brl-view/bridge.py)
 
+A QNX timer sends a pulse to the driver every 10 ms. The driver marks a silent display after 500 ms and resends a stalled row. With `-p` the driver runs at a fixed priority: under busy loops on both CPUs, a routing key changed all 40 cells in at worst 52.071 ms at a raised priority, against 75.956 ms at the default. [Latency run](../../evidence/6-T/t11-latency.txt) · [Design](../../DESIGN.md)
+
+A boot hook on the guest disk starts the driver and the console reader at power on, so the display shows a shell prompt with no one logged in. [Cold boot run](../../evidence/6-U/t12-boot.txt) · [Build](../../BUILD.md)
+
+The driver has a 40 cell and an 80 cell profile. Both use the same Baum row command. [80 cell test](../../evidence/6-V/t13-80-cells.txt) · [Profiles](../../src/libbrl/profile.h)
+
 ## Challenges
 
 It was tested with an independent reader program and a browser display. It has not yet been tested on a physical braille display. No braille reader has used it yet. [Build and run](../../BUILD.md)
@@ -47,7 +53,7 @@ Fault cases need their own checks. A dropped link, bad bytes and a silent displa
 
 ## What is next
 
-Test on a physical serial braille display. Add contracted English braille. Add more display sizes.
+Test on a physical serial braille display. Add contracted English braille. Add USB displays.
 
 ## Built with
 
