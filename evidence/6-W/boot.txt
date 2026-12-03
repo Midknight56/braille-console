@@ -1,0 +1,4 @@
+QNX_HOST=/home/qnx/qnx800/host/linux/x86_64
+QNX_TARGET=/home/qnx/qnx800/target/qnx
+MAKEFLAGS=-I/home/qnx/qnx800/target/qnx/usr/include
+PASS T12. Our 40 cell console row appeared within the 12 s limit after power on, with no one logged in.

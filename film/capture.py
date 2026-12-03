@@ -20,7 +20,7 @@ from threading import RLock
 
 from boot import browser_cells, cold_guest, first_row, resume
 from check import (BANNED, BOOT_PROMPT, BOOT_START, CLIPS, OUTPUT, OWNER_ROW,
-                   OWNER_WRITE, POLICY_LOADED, PROMPT, REFUSAL, check, probe)
+                   OWNER_WRITE, POLICY_LOADED, PROMPT, REFUSAL, check, join, probe)
 from record import BrowserFrames, Terminal
 from render import VIEWPORT, render, render_clip, write_captions
 
@@ -388,6 +388,8 @@ def boot_clip(build, work, output, name, browser, captures=None):
 
     def install(guest):
         command("bash", build / "scripts/boot-install.sh", guest)
+        # Commit the boot partition before the runner cuts power.
+        command("qvm", "sudo", guest, "mount -ur /boot")
 
     with cold_guest(name, work, install) as (port, monitor, console):
         bridge = Bridge(work, str(port))
@@ -469,6 +471,7 @@ def main():
         else:
             live_clips(args.build, work, output, args.prefix, browser)
             render(output, work)
+            join(output)
             check(output)
         shutil.copytree(output, OUTPUT, dirs_exist_ok=True)
 
