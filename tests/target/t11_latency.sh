@@ -12,12 +12,24 @@ if [[ ${1:-} == --host && $# == 1 ]]; then
     "$work/state"
     exit
 fi
-if [[ $# != 1 || ! $1 =~ ^[a-z0-9][a-z0-9-]{0,30}$ ]]; then
-    echo 'Usage: t11_latency.sh MACHINE or t11_latency.sh --host' >&2
+if [[ $# != 1 || ( $1 != --requirement && ! $1 =~ ^[a-z0-9][a-z0-9-]{0,30}$ ) ]]; then
+    echo 'Usage: t11_latency.sh MACHINE, --host or --requirement' >&2
     exit 2
 fi
 
-source ~/qnx800/qnxsdp-env.sh
+requirement='raised priority 99th percentile under 100 ms, every press answered'
+raised_bound_ms=100
+revision=$(git log -1 --format=%H -S "$requirement" -- tests/target/t11_latency.sh)
+if [[ -z $revision ]]; then
+    echo 'FAIL T11: Commit the requirement before running the test.' >&2
+    exit 1
+fi
+printf 'Requirement: %s. Commit: %s\n' "$requirement" "$revision"
+if [[ $1 == --requirement ]]; then
+    exit
+fi
+
+source ~/qnx800/qnxsdp-env.sh >/dev/null
 target_flags=(-Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude -Isrc/core)
 driver_sources=(src/qnx/*.c src/core/baum.c src/core/tables.c)
 qcc "${target_flags[@]}" "${driver_sources[@]}" -lsecpol -o "$work/brl-baum"
@@ -25,9 +37,6 @@ qcc "${target_flags[@]}" "${driver_sources[@]}" -lsecpol -DBRL_T11_STALL_WRITE \
     -Wl,--wrap=write tests/target/t11_owner.c -o "$work/brl-baum-stall"
 qcc "${target_flags[@]}" tests/target/t11_owner.c -o "$work/brl-t11-owner"
 
-# The first raised run reached 103.592 ms with 12 active guests.
-# Round up to the next 50 ms to allow for changes in host load.
-raised_bound_ms=150
 PYTHONPATH=host/brl-view:host/tests python3 -Bu - "$1" "$work" "$raised_bound_ms" <<'PY'
 from contextlib import contextmanager
 from math import ceil
@@ -131,6 +140,11 @@ def preflight(name, work):
     print("PASS T11 pulse checks: silence and resumed input, stalled partial row reached all 40 cells")
 
 
+def active_guests():
+    return sum(fields[1:2] == ["active"]
+               for fields in map(str.split, command("qvm", "list").splitlines()))
+
+
 def measure(name, work, setting, priority):
     with boot(name, work, priority) as link:
         match = wait_for(lambda: PRIORITIES.search(driver_log(name)),
@@ -140,9 +154,8 @@ def measure(name, work, setting, priority):
             raise RuntimeError(f"Unexpected priorities for {setting} driver")
         decoder = Decoder()
         samples = []
+        guests_start = active_guests()
         with owner(name, work, PRESSES, LOAD):
-            guests = sum(fields[1:2] == ["active"]
-                         for fields in map(str.split, command("qvm", "list").splitlines()))
             for index in range(PRESSES):
                 try:
                     samples.append(press(link, decoder, index))
@@ -155,28 +168,31 @@ def measure(name, work, setting, priority):
                         raise RuntimeError(f"{setting} driver sent an extra row")
             except TimeoutError:
                 pass
+        guests_end = active_guests()
         median = statistics.median(samples)
         p99 = sorted(samples)[ceil(len(samples) * 0.99) - 1]
         worst = max(samples)
         print(f"{setting}: dispatch={dispatch} timer_pulse={pulse} owner={OWNER} load={LOAD} "
-              f"busy_loops={CPUS} active_guests_at_start={guests} answered={len(samples)}/{PRESSES} "
+              f"busy_loops={CPUS} active_guests_at_start={guests_start} "
+              f"active_guests_at_end={guests_end} answered={len(samples)}/{PRESSES} "
               f"median_ms={median:.3f} p99_ms={p99:.3f} worst_ms={worst:.3f}")
-        return worst
+        return p99
 
 
 def main(name, directory, limit):
     work = Path(directory)
     bound = float(limit)
-    preflight(name, work)
-    print("Path: Rig B sends a routing press and release. The display owner reads the key and "
+    print("Scope: our driver's path on QEMU. Rig B sends a routing press and release. "
+          "The display owner reads the key and "
           "writes a new raw row. Rig B stops its clock when all 40 cells arrive.")
+    preflight(name, work)
     print("Load: one continuous busy loop per guest CPU. The owner is above the load so it "
           "can answer. With the owner below both loops it cannot run while they are busy.")
     measure(name, work, "default", None)
-    worst = measure(name, work, "raised", RAISED)
-    if worst >= bound:
-        raise RuntimeError(f"Raised driver worst case is at or above {bound:g} ms")
-    print(f"PASS T11: both settings answered every press and raised worst case was under {bound:g} ms")
+    p99 = measure(name, work, "raised", RAISED)
+    if p99 >= bound:
+        raise RuntimeError(f"Raised priority 99th percentile must be under {bound:g} ms")
+    print(f"PASS T11: both settings answered every press and raised priority 99th percentile was under {bound:g} ms")
 
 
 signal.signal(signal.SIGTERM, signal.default_int_handler)
