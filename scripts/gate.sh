@@ -60,5 +60,11 @@ if bash tests/target/t11_latency.sh --host >&2 &&
     t11=PASS
 fi
 printf '| T11 | Routing key to cells under load | %s |\n' "$t11"
+t13=RED
+if ( source ~/qnx800/qnxsdp-env.sh &&
+    PYTHONPATH=host/tests python3 -Bu tests/target/t13_profiles.py "$machine" ) >&2; then
+    t13=PASS
+fi
+printf '| T13 | Rig B shows 80 cells and routes and pans at that width | %s |\n' "$t13"
 [[ $result == PASS && $device_red == 0 && $t1 == PASS && $t3 == PASS &&
-   $t4 == PASS && $t5 == PASS && $rig == PASS && $t7 == PASS && $t8 == PASS && $t12 == PASS && $t11 == PASS ]]
+   $t4 == PASS && $t5 == PASS && $rig == PASS && $t7 == PASS && $t8 == PASS && $t12 == PASS && $t11 == PASS && $t13 == PASS ]]
