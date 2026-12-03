@@ -26,10 +26,13 @@ struct display_client;
 #include "brl_resmgr.h"
 #include "serial.h"
 #include "tables.h"
+#include "../libbrl/profile.h"
 #endif
 
 enum {
-    DISPLAY_WIDTH = 40,
+    MAX_DISPLAY_WIDTH = 80,
+    /* Rig B uses a distinct command so either row length is unambiguous. */
+    RIG_B_DISPLAY_80 = 0xf0,
     SERIAL_SILENCE_NS = 500000000,
     ROW_REFRESH_NS = 50000000,
     TIMER_TICK_NS = 10000000
@@ -41,7 +44,7 @@ struct serial_watch {
 };
 
 struct serial_row {
-    uint8_t bytes[2 + 2 * DISPLAY_WIDTH];
+    uint8_t bytes[2 + 2 * MAX_DISPLAY_WIDTH];
     size_t size, offset;
     uint64_t retry_at;
 };
@@ -151,6 +154,7 @@ struct serial_input {
 };
 
 static int serial_fd;
+static int display_width = BRL_WIDTH_40;
 static struct serial_row output_row;
 static enum brl_table text_table = BRL_COMPUTER_8;
 static struct display_client *focus_owner;
@@ -360,6 +364,8 @@ static int serial_ready(select_context_t *ctp, int fd, unsigned flags, void *han
         struct baum_packet packet;
         if (!baum_decode_byte(&input->decoder, bytes[i], &packet))
             continue;
+        if (packet.code == BAUM_ROUTING_KEY && packet.data[0] > display_width)
+            continue;
         struct brl_key_event events[16];
         int n = baum_decode_keys(&input->keys, &packet, time_ns, events,
                                  sizeof events / sizeof events[0]);
@@ -485,15 +491,16 @@ static int display_control(resmgr_context_t *ctp, io_devctl_t *msg,
     }
     switch (msg->i.dcmd) {
     case BRL_GET_SIZE: {
-        const struct brl_size size = {.columns = DISPLAY_WIDTH, .rows = 1};
+        const struct brl_size size = {.columns = display_width, .rows = 1};
         if (msg->i.nbytes < sizeof size)
             return EINVAL;
         return control_reply(ctp, msg, &size, sizeof size);
     }
     case BRL_GET_IDENTITY: {
-        const struct brl_identity identity = {.name = "Baum Vario 40"};
+        struct brl_identity identity = {0};
         if (msg->i.nbytes < sizeof identity)
             return EINVAL;
+        strcpy(identity.name, display_width == BRL_WIDTH_80 ? BRL_PROFILE_80 : BRL_PROFILE_40);
         return control_reply(ctp, msg, &identity, sizeof identity);
     }
     case BRL_SET_RAW: {
@@ -513,7 +520,7 @@ static int display_control(resmgr_context_t *ctp, io_devctl_t *msg,
         status = control_data(ctp, msg, &cursor, sizeof cursor);
         if (status)
             return status;
-        if (cursor.column < -1 || cursor.column >= DISPLAY_WIDTH)
+        if (cursor.column < -1 || cursor.column >= display_width)
             return EINVAL;
         client->cursor = cursor.column;
         break;
@@ -553,29 +560,34 @@ static int display_write(resmgr_context_t *ctp, io_write_t *msg, struct display_
     if (count) {
         if (focus_owner != client)
             return EACCES;
-        char text[4 * DISPLAY_WIDTH];
-        if (count > (client->raw ? DISPLAY_WIDTH : sizeof text))
+        if (client->raw && count > (size_t)display_width)
             return EMSGSIZE;
-        uint8_t cells[DISPLAY_WIDTH] = {0};
-        uint8_t wire[2 + 2 * DISPLAY_WIDTH];
-        void *payload = client->raw ? (void *)cells : text;
-        ssize_t got = resmgr_msgread(ctp, payload, count, sizeof msg->i);
+        char text[4 * (MAX_DISPLAY_WIDTH + 1) + 1];
+        uint8_t cells[MAX_DISPLAY_WIDTH] = {0};
+        uint8_t wire[2 + 2 * MAX_DISPLAY_WIDTH];
+        size_t limit = brl_text_limit(display_width);
+        size_t received = !client->raw && count > limit ? limit + 1 : count;
+        void *payload = client->raw ? (void *)cells : (void *)text;
+        ssize_t got = resmgr_msgread(ctp, payload, received, sizeof msg->i);
         if (got < 0)
             return errno;
-        if ((size_t)got != count)
+        if ((size_t)got != received)
             return EBADMSG;
         if (!client->raw) {
-            size_t used;
-            status = brl_text_to_dots(text_table, text, count,
-                                      cells, sizeof cells, &used);
+            uint8_t dots[3 * sizeof text];
+            size_t used, length = brl_text_prefix(text, received, limit);
+            status = brl_text_to_dots(text_table, text, length, dots, sizeof dots, &used);
             if (status)
-                return status == ENOSPC ? EMSGSIZE : status;
+                return status;
+            memcpy(cells, dots, used < (size_t)display_width ? used : (size_t)display_width);
             if (client->cursor >= 0)
                 cells[client->cursor] |= CURSOR_DOTS;
         }
-        size_t size = baum_encode_display(cells, sizeof cells, wire, sizeof wire);
+        size_t size = baum_encode_display(cells, display_width, wire, sizeof wire);
         if (!size)
             return EIO;
+        if (display_width == BRL_WIDTH_80)
+            wire[1] = RIG_B_DISPLAY_80;
         uint64_t now = monotonic_ns();
         if (!now)
             return errno;
@@ -595,7 +607,7 @@ static int display_write(resmgr_context_t *ctp, io_write_t *msg, struct display_
 
 static int usage(void)
 {
-    fputs("usage: brl-baum [-d SERIAL_DEVICE] [-t english] [-P POLICY_FILE] [-p PRIORITY]\n",
+    fputs("usage: brl-baum [-d SERIAL_DEVICE] [-t english] [-P POLICY_FILE] [-p PRIORITY] [-w 40|80]\n",
           stderr);
     return EXIT_FAILURE;
 }
@@ -606,13 +618,17 @@ int main(int argc, char **argv)
     const char *policy_path = NULL;
     int priority = 0;
     int option;
-    while ((option = getopt(argc, argv, "d:t:P:p:")) != -1) {
+    while ((option = getopt(argc, argv, "d:t:P:p:w:")) != -1) {
         if (option == 'd')
             path = optarg;
         else if (option == 't' && strcmp(optarg, "english") == 0)
             text_table = BRL_ENGLISH_UNCONTRACTED;
         else if (option == 'P')
             policy_path = optarg;
+        else if (option == 'w' && strcmp(optarg, "40") == 0)
+            display_width = BRL_WIDTH_40;
+        else if (option == 'w' && strcmp(optarg, "80") == 0)
+            display_width = BRL_WIDTH_80;
         else if (option == 'p') {
             char *end;
             errno = 0;

@@ -1,0 +1,13 @@
+Full text row reached the page. Verified 80 cells.
+Short text cleared the rest of the row. Verified 80 cells.
+Extra text was clipped. Verified 80 cells.
+80 cells, one row, cursor at cell 80 accepted, cell 81 rejected.
+Guest read routing key 80 press. Code 0x14f.
+Guest read routing key 80 release. Code 0x14f.
+Console prompt. Verified 80 cells.
+Prompt after printing a long row. Verified 80 cells.
+Console columns 1 through 80. Verified 80 cells.
+Pan right moved to column 81. Verified 80 cells.
+Pan left returned to column 1. Verified 80 cells.
+Stopped test machine braille-console-g4-13.
+PASS T13. Rig B showed 80 cells, sent routing key 80 and panned by 80.

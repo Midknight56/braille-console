@@ -15,11 +15,13 @@ ESC = 0x1B
 ESC_BYTE = bytes([ESC])
 CELL_COUNT = 40
 DISPLAY = 0x01
+DISPLAY_80 = 0xF0
 DISPLAY_KEYS = 0x24
 ROUTING_KEY = 0x27
 
-# Serial Vario profile from src/core/baum.h.
-REQUESTS = {DISPLAY: CELL_COUNT, 0x05: 0, 0x08: 0, 0x12: 2, 0x15: 1, 0x84: 0, 0x8A: 0}
+# The 40 cell profile uses the Baum command. Rig B adds a command for 80 cells.
+ROWS = {DISPLAY: CELL_COUNT, DISPLAY_80: 80}
+REQUESTS = {**ROWS, 0x05: 0, 0x08: 0, 0x12: 2, 0x15: 1, 0x84: 0, 0x8A: 0}
 REPLIES = {0x05: b"\x01", 0x84: b"Baum Vario40".ljust(16, b"\0"), 0x8A: b"00000000"}
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -75,10 +77,12 @@ class SerialLink:
             return {"connected": self.peer is not None, "cells": list(self.cells)}
 
     def press(self, code, value):
-        data = packet(code, bytes([value])) + packet(code, b"\0")
         with self.lock:
+            if code == ROUTING_KEY and not 1 <= value <= len(self.cells):
+                raise ValueError("Routing key outside the current row")
             if self.peer is None:
                 return False
+            data = packet(code, bytes([value])) + packet(code, b"\0")
             try:
                 self.peer.sendall(data)
                 return True
@@ -101,7 +105,7 @@ class SerialLink:
                 with self.lock:
                     if self.peer is not peer:
                         return
-                    if code == DISPLAY:
+                    if code in ROWS:
                         self.cells = payload
                     elif code in REPLIES:
                         peer.sendall(packet(code, REPLIES[code]))
@@ -172,14 +176,14 @@ class PageHandler(BaseHTTPRequestHandler):
                 raise ValueError
             if kind == "display" and 0 <= value < 6:
                 code, value = DISPLAY_KEYS, 1 << value
-            elif kind == "route" and 1 <= value <= CELL_COUNT:
+            elif kind == "route":
                 code = ROUTING_KEY
             else:
                 raise ValueError
+            sent = self.server.link.press(code, value)
         except (TypeError, ValueError, KeyError):
             self.reply(HTTPStatus.BAD_REQUEST)
             return
-        sent = self.server.link.press(code, value)
         self.reply(HTTPStatus.NO_CONTENT if sent else HTTPStatus.SERVICE_UNAVAILABLE)
 
 

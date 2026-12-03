@@ -1,7 +1,7 @@
 /* Copyright 2026 Adrian Ferguson
  * SPDX-License-Identifier: Apache-2.0 */
 #include "libbrl.h"
-#include "brl.h"
+#include "profile.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -37,8 +37,12 @@ int brl_show_text(const char *text, size_t length)
     int fd = open(BRL_DEVICE, O_WRONLY | O_CLOEXEC);
     if (fd < 0)
         return errno;
-    int status = request_focus(fd);
+    size_t width;
+    int status = brl_profile_width(fd, &width);
+    if (!status)
+        status = request_focus(fd);
     if (!status) {
+        length = brl_text_prefix(text, length, brl_text_limit(width));
         status = show_row(fd, text, length);
         int release = devctl(fd, BRL_RELEASE_FOCUS, NULL, 0, NULL);
         if (!status)
