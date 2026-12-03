@@ -8,7 +8,7 @@
 
 **Potential Impact.** A device app can show a short prompt in braille through one C call. The same driver lets a blind engineer read shell output by touch on a compatible display. 200 text cases matched an independent reader. Check it: [App interface](src/libbrl/libbrl.h) · [Text test](evidence/6-B/t3-after.txt)
 
-**Innovation & AI Creativity.** One device file gives shell users and apps a shared braille display. A browser page shows the same dots and sends routing keys, so a judge can try both directions without display hardware. All 9 gate rows pass on fresh machines. In the judge run, a click on the page sent routing key 3 to the guest. Check it: [Browser display](host/brl-view/display.js) · [Judge proof](evidence/6-G/judge-path.txt) · [Gate](evidence/gate/gate-2026-12-02.md)
+**Innovation & AI Creativity.** One device file gives shell users and apps a shared braille display. A browser page shows the same dots and sends routing keys, so a judge can try both directions without display hardware. With a QNX security policy loaded, the driver checks a permission of its own on every write, key read and request to own the display, so only programs of the owner type can use it; others get a refusal and the dots do not change. No AI is used: a braille reader trusts every dot, so the same text must give the same cells every time, and a guessed cell would be a wrong letter under a finger. All 9 gate rows pass on fresh machines. In the judge run, a click on the page sent routing key 3 to the guest. Check it: [Browser display](host/brl-view/display.js) · [Judge proof](evidence/6-G/judge-path.txt) · [Gate](evidence/gate/gate-2026-12-02.md)
 
 ## In short
 
