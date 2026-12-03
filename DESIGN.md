@@ -12,6 +12,14 @@ Version 0.1.0. One device file serves a console reader and apps that need to sho
 
 Rig A sends the cells through the Baum device in QEMU to BRLTTY. It provides an independent readout of the dots. Rig B sends serial bytes through a local socket. The [browser display](host/brl-view/) draws the cells and sends key presses and releases. The rig needs no USB setup.
 
+## Serial deadlines and priority
+
+A timer sends a pulse, a short notice, to the driver's dispatch loop every 10 ms. After 500 ms without bytes, the driver marks the peer silent and discards any unfinished input packet. The next input clears the silence mark. Clients keep access to the device while the peer is quiet.
+
+On a write, the driver offers the row to the serial port at once. If the port is full, the first pulse at or after 50 ms retries the pending bytes. An unfinished row keeps its place so bytes from different packets cannot mix. A newer row can replace one that has yet to start. The retry ends when the port has accepted the whole packet. Rig B checks when the cells arrive at the other end.
+
+The default dispatch thread keeps its launch priority and uses QNX message inheritance. QNX can change its working priority to match a sender when it receives a request or pulse. Use `-p PRIORITY` to set the thread and timer pulse to the same chosen priority. This mode uses a channel with fixed priority so a request from an app or the serial port cannot lower the dispatch thread's priority. QNX still queues requests and pulses by priority. [QNX message priorities](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.sys_arch/topic/ipc_Priority_inheritance_messages.html)
+
 ## Device contract
 
 [brl.h](include/brl.h) defines the interface.

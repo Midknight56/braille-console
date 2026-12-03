@@ -1,0 +1,2 @@
+PASS serial silence: one transition per idle period, renewed by input
+PASS row deadline: retry at expiry, preserve partial frame, stop after delivery

@@ -8,7 +8,7 @@
 
 int serial_open(const char *path)
 {
-    int fd = open(path, O_RDWR | O_NOCTTY);
+    int fd = open(path, O_RDWR | O_NOCTTY | O_NONBLOCK);
     if (fd < 0)
         return -1;
     struct termios settings;
@@ -27,16 +27,22 @@ int serial_open(const char *path)
     return -1;
 }
 
-int serial_send(int fd, const uint8_t *bytes, size_t count)
+int serial_write(int fd, const uint8_t *bytes, size_t count, size_t *sent)
 {
-    while (count) {
-        ssize_t n = write(fd, bytes, count);
+    *sent = 0;
+    while (*sent < count) {
+        ssize_t n = write(fd, bytes + *sent, count - *sent);
         if (n < 0 && errno == EINTR)
             continue;
         if (n <= 0)
             return n < 0 ? errno : EIO;
-        bytes += n;
-        count -= (size_t)n;
+        *sent += (size_t)n;
     }
     return 0;
+}
+
+int serial_send(int fd, const uint8_t *bytes, size_t count)
+{
+    size_t sent;
+    return serial_write(fd, bytes, count, &sent);
 }
