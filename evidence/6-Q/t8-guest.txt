@@ -1,0 +1,7 @@
+QNX_HOST=/home/qnx/qnx800/host/linux/x86_64
+QNX_TARGET=/home/qnx/qnx800/target/qnx
+MAKEFLAGS=-I/home/qnx/qnx800/target/qnx/usr/include
+Stopped test machine braille-console-g1-8.
+PASS T8a Owner brlsay hello shows all 40 cells on Rig B
+PASS T8b Default type gets EPERM on focus, write and read. The row stays the same
+PASS T8c Default type gets EPERM after the owner exits
