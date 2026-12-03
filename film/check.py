@@ -26,7 +26,7 @@ CAPTIONS = (
     "An independent reader shows the same text.",
     "Any app can write braille with one call.",
     "The link drops. The display comes back.",
-    "The owner writes. The other app is refused.",
+    "The owner writes. The other app is refused by the security policy.",
     "Turn it on. The console row appears on the display.",
     "A system alarm takes the display. A key gives it back.",
 )

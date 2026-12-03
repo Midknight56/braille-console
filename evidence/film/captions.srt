@@ -20,7 +20,7 @@ The link drops. The display comes back.
 
 6
 00:01:01,000 --> 00:01:11,000
-The owner writes. The other app is refused.
+The owner writes. The other app is refused by the security policy.
 
 7
 00:01:11,000 --> 00:01:27,000
