@@ -1,0 +1,5 @@
+Guest pool is full. Waiting for a free slot.
+Installed the Braille Console boot hook on the guest disk.
+Active guests at observation start: 14. SSH commands after power on: 0.
+PASS T12. Our 40 cell console row appeared 2.23 s after power on.
+PASS Local serial console showed the same prompt.

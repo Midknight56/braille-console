@@ -4,6 +4,7 @@
 
 import argparse
 from contextlib import ExitStack, contextmanager
+from decimal import Decimal
 import fcntl
 import json
 import os
@@ -17,9 +18,11 @@ import sys
 import tempfile
 from threading import RLock
 
-from check import BANNED, OUTPUT, OWNER_ROW, OWNER_WRITE, POLICY_LOADED, PROMPT, REFUSAL, check
+from boot import browser_cells, cold_guest, first_row, resume
+from check import (BANNED, BOOT_PROMPT, BOOT_START, CLIPS, OUTPUT, OWNER_ROW,
+                   OWNER_WRITE, POLICY_LOADED, PROMPT, REFUSAL, check, probe)
 from record import BrowserFrames, Terminal
-from render import VIEWPORT, render
+from render import VIEWPORT, render, render_clip, write_captions
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,7 +39,7 @@ READER_TEXT = "service ready"
 DIRECTORY = "/tmp/film-console"
 POLICY_DIR = "/tmp/film-policy"
 DURATIONS = {"01-console": 10, "02-route": 22, "03-reader": 8, "04-app": 8,
-             "05-reconnect": 13, "06-gate": 10}
+             "05-reconnect": 13, "06-gate": 10, "07-boot": 16}
 POLICY_SCENE = f"""#!/bin/sh
 # Copyright 2026 Adrian Ferguson
 # SPDX-License-Identifier: Apache-2.0
@@ -125,9 +128,7 @@ class Display:
         self.page = page
 
     def cells(self):
-        return self.page.evaluate("""Array.from(document.querySelectorAll('.cell'), cell =>
-          [...cell.querySelectorAll('.dot')].reduce((bits, dot, index) =>
-            bits | (dot.classList.contains('on') << index), 0))""")
+        return browser_cells(self.page)
 
     def expect(self, text, cursor=None, offset=0):
         wanted = cells(text, cursor, offset)
@@ -382,6 +383,39 @@ def film_page(browser, work, bridge):
         bridge.stop()
 
 
+def boot_clip(build, work, output, name, browser, captures=None):
+    work.mkdir()
+
+    def install(guest):
+        command("bash", build / "scripts/boot-install.sh", guest)
+
+    with cold_guest(name, work, install) as (port, monitor, console):
+        bridge = Bridge(work, str(port))
+        with film_page(browser, work, bridge) as display:
+            display.link("Serial port connected")
+            display.expect("")
+            if captures is None:
+                captures = Captures(output, display)
+            captures.display = display
+            terminal = Terminal(captures.raw / "boot.cast")
+            power = work / "power.txt"
+            watcher = [
+                "bash", "-c",
+                'while [[ ! -f "$1" ]]; do sleep 0.03; done; cat "$1"; '
+                'timeout 14 tail -n +1 -f -s 0.05 "$2" || [[ $? == 124 ]]',
+                "local-console", str(power), str(console),
+            ]
+            with captures.take("07-boot", terminal) as camera, terminal.open(watcher):
+                camera.at(0.6)
+                power.write_text(BOOT_START + "\n\n", encoding="utf-8")
+                first_row(display.cells, resume(monitor))
+                wait_for(lambda: any(BOOT_PROMPT in line for line in terminal.lines()),
+                         "The local serial console did not show the shell prompt")
+                camera.at(DURATIONS["07-boot"])
+                terminal.wait()
+    return captures
+
+
 def live_clips(build, work, output, prefix, browser):
     with machine(f"{prefix}-1", "--serial-link", "--qemu", "/usr/bin/qemu-system-x86_64"):
         guest = Guest(f"{prefix}-1", build)
@@ -404,6 +438,7 @@ def live_clips(build, work, output, prefix, browser):
         with film_page(browser, policy_work, bridge) as display:
             captures.display = display
             policy_clip(captures, guest)
+    boot_clip(build, work / "boot", output, f"{prefix}-4", browser, captures)
     captures.save()
 
 
@@ -415,6 +450,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
     parser.add_argument("--prefix", default="braille-console-g3")
+    parser.add_argument("--boot-only", action="store_true")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,26}", args.prefix):
         parser.error("Invalid guest name prefix")
@@ -424,9 +460,16 @@ def main():
         work = Path(temporary)
         output = work / "evidence"
         output.mkdir()
-        live_clips(args.build, work, output, args.prefix, browser)
-        render(output, work)
-        check(output)
+        if args.boot_only:
+            boot_clip(args.build, work / "boot", output, f"{args.prefix}-4", browser).save()
+            durations = [Decimal(probe(OUTPUT / f"{stem}.mp4")["streams"][0]["duration"])
+                         for stem in CLIPS[:-1]]
+            durations.append(render_clip(output, work, "07-boot"))
+            write_captions(output, durations)
+        else:
+            live_clips(args.build, work, output, args.prefix, browser)
+            render(output, work)
+            check(output)
         shutil.copytree(output, OUTPUT, dirs_exist_ok=True)
 
 

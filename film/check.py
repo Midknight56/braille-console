@@ -16,7 +16,7 @@ from decimal import Decimal
 
 
 OUTPUT = Path(__file__).resolve().parents[1] / "evidence/film"
-CLIPS = ("01-console", "02-route", "03-reader", "04-app", "05-reconnect", "06-gate")
+CLIPS = ("01-console", "02-route", "03-reader", "04-app", "05-reconnect", "06-gate", "07-boot")
 CAPTIONS = (
     "A QNX console, read by touch.",
     "List files. Pan along a long line. Jump to a cell.",
@@ -24,6 +24,7 @@ CAPTIONS = (
     "Any app can write braille with one call.",
     "The link drops. The display comes back.",
     "The owner writes. The other app is refused.",
+    "Turn it on. The console row appears on the display.",
 )
 STILLS = {"01-console": 5, "02-route": 18, "06-gate": 8}
 PROMPT = "qnxuser@qnx> "
@@ -31,6 +32,8 @@ POLICY_LOADED = "Display policy loaded."
 OWNER_ROW = "service ready"
 OWNER_WRITE = f"Owner wrote: {OWNER_ROW}"
 REFUSAL = "Other app write: EPERM"
+BOOT_START = "Power on requested. Watching the local console."
+BOOT_PROMPT = "console ready> "
 BANNED = re.compile(
     r"qnx\s+braille|baum|vario|brltty|qemu|simulated|test\s+rig|fake|virtual|sample|dummy|mock", re.I
 )
@@ -89,6 +92,20 @@ def check_policy_scene(events, frames, start, duration):
           "Visible for at least 3 s with the same browser row.")
 
 
+def check_boot_scene(events, frames, start, duration):
+    power = terminal_second(events, start, BOOT_START)
+    prompt = terminal_second(events, start, BOOT_PROMPT)
+    if power is None or prompt is None or not 0 <= power < prompt:
+        raise ValueError("expected power on followed by the local console prompt")
+    previous = [name for second, name in frames if second <= power]
+    last = frames[-1][1]
+    if not previous or last == previous[-1]:
+        raise ValueError("display did not change after power on")
+    settled = max(second for second, name in frames if name != last)
+    if min(duration, frames[-1][0]) - max(settled, prompt) < 3:
+        raise ValueError("boot prompt must stay on screen for three seconds")
+
+
 def check_sources(output):
     duration_ends = {}
     for stem in CLIPS:
@@ -131,8 +148,10 @@ def check_sources(output):
                 opening = terminal_second(events, start, PROMPT)
                 if opening is None or opening >= 1:
                     raise ValueError("live console prompt must appear in the first second")
-            if stem == CLIPS[-1]:
+            if stem == "06-gate":
                 check_policy_scene(events, frames, start, source["duration"])
+            if stem == "07-boot":
+                check_boot_scene(events, frames, start, source["duration"])
             duration_ends[stem] = previous
         except (KeyError, TypeError, AttributeError, OSError, ValueError) as error:
             raise ValueError(f"{stem}: {error}") from error
@@ -173,7 +192,7 @@ def check_captions(output, durations):
         raise ValueError("missing captions.srt") from error
     if actual != list(caption_blocks(durations)):
         raise ValueError("caption blocks differ from the exact text or clip boundaries")
-    print("PASS 6 exact caption blocks match the clip boundaries.")
+    print(f"PASS {len(CLIPS)} exact caption blocks match the clip boundaries.")
 
 
 def extract_frame(clip, second, destination):
@@ -267,7 +286,7 @@ def check(output):
         work = Path(temp)
         check_stills(output, clips, work)
         check_words(output, clips, durations, work)
-    print(f"PASS 6 silent clips and 3 stills. Total {sum(durations):.2f} s.")
+    print(f"PASS {len(clips)} silent clips and {len(STILLS)} stills. Total {sum(durations):.2f} s.")
 
 
 if __name__ == "__main__":
