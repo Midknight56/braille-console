@@ -1,6 +1,6 @@
 $ git rev-parse --short HEAD
 $ git -c core.autocrlf=true status --porcelain --untracked-files=no
-Commit 65dd0e0
+Commit b0f76b1
 $ /usr/bin/qemu-system-x86_64 --version
 QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
 $ bash -c 'source ~/qnx800/qnxsdp-env.sh && scripts/build.sh'
@@ -8,23 +8,20 @@ QNX_HOST=/home/qnx/qnx800/host/linux/x86_64
 QNX_TARGET=/home/qnx/qnx800/target/qnx
 MAKEFLAGS=-I/home/qnx/qnx800/target/qnx/usr/include
 make: Entering directory '/mnt/d/Projects/qnx-entries/qnx-braille/tests/host'
-mkdir -p ../../build/host
-gcc -I../../src/core -I../../include -std=c11 -Wall -Wextra -Werror test_foundation.c ../../src/core/baum.c -o ../../build/host/test_foundation
-mkdir -p ../../build/host
-gcc -I../../src/core -I../../include -std=c11 -Wall -Wextra -Werror test_baum.c ../../src/core/baum.c -o ../../build/host/test_baum
+make: Nothing to be done for 'all'.
 make: Leaving directory '/mnt/d/Projects/qnx-entries/qnx-braille/tests/host'
-$ bash -c 'source ~/qnx800/qnxsdp-env.sh && qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude evidence/6-G/route-read.c -o "$1"' build-route-read /tmp/braille-judge-9skuh3nu/route-read
+$ bash -c 'source ~/qnx800/qnxsdp-env.sh && qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror -Iinclude evidence/6-G/route-read.c -o "$1"' build-route-read /tmp/braille-judge-t3spee0y/route-read
 $ qvm up braille-console-g6 --serial-link --qemu /usr/bin/qemu-system-x86_64
 $ qvm info braille-console-g6
-$ qvm put braille-console-g6 build/x86_64/brl-baum build/x86_64/brlsay /tmp/braille-judge-9skuh3nu/route-read /tmp/
+$ qvm put braille-console-g6 build/x86_64/brl-baum build/x86_64/brlsay /tmp/braille-judge-t3spee0y/route-read /tmp/
 $ qvm ssh braille-console-g6 'echo qnxuser | sudo -S -p '"'"''"'"' sh -c '"'"'/tmp/brl-baum -d /dev/ser2 </dev/null >/tmp/brl-baum.log 2>&1 &'"'"' && waitfor /dev/brl0 10'
-$ /usr/bin/python3 host/brl-view/bridge.py --serial-port 22295 --http-port 0
+$ /usr/bin/python3 host/brl-view/bridge.py --serial-port 22255 --http-port 0
 $ qvm ssh braille-console-g6 '/tmp/brlsay hello'
 Page drew hello: 125 | 15 | 123 | 123 | 135, then 35 blank cells.
 $ qvm ssh braille-console-g6 /tmp/route-read
 Page sent routing key 3.
 Guest read key 0x102 press
 Guest read key 0x102 release
-Saved evidence/6-G/brl-view.png
+Saved /tmp/b0f-brl-view.png
 Stopped test machine braille-console-g6.
 PASS judge path. The page showed hello and the guest received routing key 3.
