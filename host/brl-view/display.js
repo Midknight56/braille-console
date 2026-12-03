@@ -6,7 +6,9 @@ const cells = document.querySelector("#cells");
 const connection = document.querySelector("#connection");
 const keyStatus = document.querySelector("#key-status");
 const displayKeys = [...document.querySelectorAll("[data-display]")];
-const routeKeys = Array.from({length: 40}, (_, index) => {
+const routeKeys = [];
+
+function routeButton(index) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "cell";
@@ -25,14 +27,21 @@ const routeKeys = Array.from({length: 40}, (_, index) => {
   number.textContent = index + 1;
   button.append(pattern, number);
   button.addEventListener("click", () => queueKey("route", index + 1, `Routing key ${index + 1}`));
-  cells.append(button);
   return button;
-});
+}
 
 let keyQueue = Promise.resolve();
-const buttons = [...routeKeys, ...displayKeys];
 
 function draw(dots) {
+  if (routeKeys.length !== dots.length) {
+    while (routeKeys.length > dots.length) routeKeys.pop().remove();
+    while (routeKeys.length < dots.length) {
+      const button = routeButton(routeKeys.length);
+      routeKeys.push(button);
+      cells.append(button);
+    }
+    cells.setAttribute("aria-label", `${dots.length} routing keys`);
+  }
   routeKeys.forEach((button, index) => {
     const value = String(dots[index]);
     if (button.dataset.dots === value) return;
@@ -51,7 +60,7 @@ function draw(dots) {
 function showConnection(online, message) {
   if (connection.textContent !== message) connection.textContent = message;
   connection.classList.toggle("connected", online);
-  buttons.forEach(button => {
+  [...routeKeys, ...displayKeys].forEach(button => {
     button.disabled = !online;
   });
 }
@@ -64,7 +73,7 @@ async function refresh() {
     draw(state.cells);
     showConnection(state.connected, state.connected ? "Serial port connected" : "Waiting for the serial port");
   } catch {
-    draw(Array(40).fill(0));
+    draw(Array(routeKeys.length).fill(0));
     showConnection(false, "Display bridge unavailable");
   } finally {
     setTimeout(refresh, 150);
@@ -93,5 +102,4 @@ displayKeys.forEach(button => {
   button.addEventListener("click", () => queueKey("display", Number(button.dataset.display), button.textContent));
 });
 
-draw(Array(40).fill(0));
 refresh();

@@ -34,6 +34,8 @@ python3 evidence/6-G/judge-path.py
 
 ## Limits
 
-Still open, said plainly: no physical display has been tested yet, and no braille reader has used it. Testing used virtual displays over a serial link that follow the Baum protocol. The driver supports one profile: a 40 cell, one row Baum display on a serial port. Other sizes and other makers are not supported yet. The English table is uncontracted braille with a limited character set. The rig needs no USB setup.
+The driver defaults to the 40 cell Baum Vario profile. Start it with `-w 80` for the 80 cell profile on Rig B. Both profiles use one row and the same Baum row command, with 40 or 80 cells. Rig B plays either size with `--cells`. [80 cell test](evidence/6-V/t13-80-cells.txt)
+
+Tests used virtual displays over a serial link. A physical display and a braille reader playtest are still pending. The English table uses uncontracted braille and a limited character set. The rig needs no USB setup.
 
 [Device design](DESIGN.md) · [Codelab](codelab/give-a-qnx-device-a-braille-display/give-a-qnx-device-a-braille-display.md) · [License](LICENSE)

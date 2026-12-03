@@ -18,9 +18,18 @@ DISPLAY = 0x01
 DISPLAY_KEYS = 0x24
 ROUTING_KEY = 0x27
 
-# Serial Vario profile from src/core/baum.h.
+# A Baum display row carries no length: the display knows its own cell count.
+# Rig B plays a 40 or an 80 cell Vario, chosen with --cells.
 REQUESTS = {DISPLAY: CELL_COUNT, 0x05: 0, 0x08: 0, 0x12: 2, 0x15: 1, 0x84: 0, 0x8A: 0}
 REPLIES = {0x05: b"\x01", 0x84: b"Baum Vario40".ljust(16, b"\0"), 0x8A: b"00000000"}
+
+
+def use_cells(count):
+    """Play a display of this many cells: rows of that length and a matching identity."""
+    global CELL_COUNT
+    CELL_COUNT = count
+    REQUESTS[DISPLAY] = count
+    REPLIES[0x84] = f"Baum Vario{count}".encode().ljust(16, b"\0")
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/display.css": ("display.css", "text/css; charset=utf-8"),
@@ -75,10 +84,12 @@ class SerialLink:
             return {"connected": self.peer is not None, "cells": list(self.cells)}
 
     def press(self, code, value):
-        data = packet(code, bytes([value])) + packet(code, b"\0")
         with self.lock:
+            if code == ROUTING_KEY and not 1 <= value <= len(self.cells):
+                raise ValueError("Routing key outside the current row")
             if self.peer is None:
                 return False
+            data = packet(code, bytes([value])) + packet(code, b"\0")
             try:
                 self.peer.sendall(data)
                 return True
@@ -172,14 +183,14 @@ class PageHandler(BaseHTTPRequestHandler):
                 raise ValueError
             if kind == "display" and 0 <= value < 6:
                 code, value = DISPLAY_KEYS, 1 << value
-            elif kind == "route" and 1 <= value <= CELL_COUNT:
+            elif kind == "route":
                 code = ROUTING_KEY
             else:
                 raise ValueError
+            sent = self.server.link.press(code, value)
         except (TypeError, ValueError, KeyError):
             self.reply(HTTPStatus.BAD_REQUEST)
             return
-        sent = self.server.link.press(code, value)
         self.reply(HTTPStatus.NO_CONTENT if sent else HTTPStatus.SERVICE_UNAVAILABLE)
 
 
@@ -191,7 +202,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial-port", type=int, default=5556)
     parser.add_argument("--http-port", type=int, default=8765)
+    parser.add_argument("--cells", type=int, choices=(40, 80), default=40,
+                        help="Cell count of the display Rig B plays")
     args = parser.parse_args()
+    use_cells(args.cells)
     if not 1 <= args.serial_port <= 65535 or not 0 <= args.http_port <= 65535:
         parser.error("Invalid local port")
     root = Path(__file__).resolve().parent

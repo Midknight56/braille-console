@@ -7,7 +7,7 @@
 int main(int argc, char **argv)
 {
     if (argc != 2) {
-        fputs("usage: brlsay TEXT\n", stderr);
+        fputs("usage: brlsay TEXT\nShows one row on the active braille profile.\n", stderr);
         return 2;
     }
     int status = brl_show_text(argv[1], strlen(argv[1]));

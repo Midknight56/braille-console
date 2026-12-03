@@ -1,0 +1,7 @@
+test_80_cell_display_uses_the_baum_row_command (tests.host.test_profiles.Profiles.test_80_cell_display_uses_the_baum_row_command) ... ok
+test_routing_follows_last_row (tests.host.test_profiles.Profiles.test_routing_follows_last_row) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+OK

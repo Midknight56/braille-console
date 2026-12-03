@@ -1,0 +1,42 @@
+FF
+======================================================================
+FAIL: test_framed_widths (__main__.Profiles.test_framed_widths)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-V/tests/host/test_profiles.py", line 17, in test_framed_widths
+    self.assertEqual(rows, [(0x01, row40), (0xF0, row80), (0x01, row40)])
+AssertionError: Lists differ: [(1, [133 chars]'), (1, b'\x00\x01\x02\x03\x04\x05\x06\x07\x08[93 chars]\'')] != [(1, [133 chars]'), (240, b'\x00\x01\x02\x03\x04\x05\x06\x07\x[276 chars]\'')]
+
+First differing element 1:
+(1, b'\x00\x01\x02\x03\x04\x05\x06\x07\x08[92 chars]&\'')
+(240, b'\x00\x01\x02\x03\x04\x05\x06\x07\x[134 chars]MNO')
+
+Second list contains 1 additional elements.
+First extra element 2:
+(1, b'\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !"#$%&\'')
+
+  [(1,
+    b'\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13'
+    b'\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !"#$%&\''),
++  (240,
++   b'\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13'
++   b'\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !"#$%&\'()*+,-./01234567'
++   b'89:;<=>?@ABCDEFGHIJKLMNO'),
+   (1,
+    b'\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13'
+    b'\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f !"#$%&\'')]
+
+======================================================================
+FAIL: test_routing_follows_last_row (__main__.Profiles.test_routing_follows_last_row)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-V/tests/host/test_profiles.py", line 23, in test_routing_follows_last_row
+    self.check_routing(link, peer, serial)
+  File "/mnt/d/Projects/qnx-entries/_wt/qnx-braille-6-V/tests/host/test_profiles.py", line 27, in check_routing
+    with self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.013s
+
+FAILED (failures=2)

@@ -1,0 +1,2 @@
+Stopped test machine braille-console-g4-8.
+PASS T8 guest checks. The owner wrote hello. Other writes were blocked before and after exit.

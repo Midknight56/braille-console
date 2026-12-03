@@ -1,6 +1,6 @@
 /* Copyright 2026 Adrian Ferguson
  * SPDX-License-Identifier: Apache-2.0 */
-#include "brl.h"
+#include "../libbrl/profile.h"
 #include "screen_model.h"
 
 #include <errno.h>
@@ -16,15 +16,15 @@
 #include <unistd.h>
 #include <unix.h>
 
-enum { TERM_ROWS = 24, TERM_COLUMNS = 80, MAX_DISPLAY_COLUMNS = 255 };
+enum { TERM_ROWS = 24, MAX_TERM_COLUMNS = 2 * BRL_WIDTH_80 };
 
 struct view {
-    size_t width, row, pan;
+    size_t width, columns, row, pan;
     bool follows_cursor;
     bool drawn;
     int32_t last_cursor;
     size_t last_length;
-    char last[4 * MAX_DISPLAY_COLUMNS];
+    char last[4 * BRL_WIDTH_80];
 };
 
 static volatile sig_atomic_t interrupted;
@@ -120,7 +120,7 @@ static int render(int display, const struct brl_screen *screen, struct view *vie
         follow(screen, view);
     const uint32_t *line = brl_screen_line(screen, view->row);
     size_t row, column, count = 0;
-    char text[4 * MAX_DISPLAY_COLUMNS];
+    char text[4 * BRL_WIDTH_80];
     brl_screen_cursor(screen, &row, &column);
     struct brl_cursor cursor = {.column = -1};
     if (brl_screen_cursor_visible(screen) && row == view->row &&
@@ -128,7 +128,7 @@ static int render(int display, const struct brl_screen *screen, struct view *vie
         cursor.column = (int32_t)(column - view->pan);
     for (size_t i = 0; i < view->width; ++i) {
         size_t cell = view->pan + i;
-        count += encode(cell < TERM_COLUMNS ? line[cell] : ' ', text + count);
+        count += encode(cell < view->columns ? line[cell] : ' ', text + count);
     }
     if (view->drawn && cursor.column == view->last_cursor &&
         count == view->last_length && !memcmp(text, view->last, count))
@@ -152,9 +152,9 @@ static int render(int display, const struct brl_screen *screen, struct view *vie
     return 0;
 }
 
-static size_t last_column(const uint32_t *line)
+static size_t last_column(const uint32_t *line, size_t columns)
 {
-    size_t end = TERM_COLUMNS - 1;
+    size_t end = columns - 1;
     while (end && line[end] == ' ')
         --end;
     return end;
@@ -164,11 +164,11 @@ static int route(int master, const struct brl_screen *screen,
                  const struct view *view, size_t cell, size_t row, size_t column)
 {
     size_t target = view->pan + cell;
-    if (row != view->row || cell >= view->width || target >= TERM_COLUMNS ||
+    if (row != view->row || cell >= view->width || target >= view->columns ||
         !brl_screen_cursor_visible(screen))
         return 0;
     /* Ask the terminal program to move. Only its output can move the model. */
-    char keys[3 * (TERM_COLUMNS - 1)];
+    char keys[3 * (MAX_TERM_COLUMNS - 1)];
     size_t count = 0;
     bool left = target < column;
     size_t distance = left ? column - target : target - column;
@@ -196,7 +196,7 @@ static int key_press(int master, const struct brl_screen *screen, struct view *v
             }
             break;
         case BRL_PAN_RIGHT: {
-            size_t last = last_column(brl_screen_line(screen, view->row));
+            size_t last = last_column(brl_screen_line(screen, view->row), view->columns);
             if (view->row == row && column > last)
                 last = column;
             if (view->pan < page_at(view, last)) {
@@ -295,10 +295,10 @@ static int relay(int master, int display, struct brl_screen *screen, struct view
     return -1;
 }
 
-static pid_t start_shell(int *master, int display)
+static pid_t start_shell(int *master, int display, size_t columns)
 {
     int slave;
-    struct winsize size = {.ws_row = TERM_ROWS, .ws_col = TERM_COLUMNS};
+    struct winsize size = {.ws_row = TERM_ROWS, .ws_col = columns};
     if (openpty(master, &slave, NULL, NULL, NULL) < 0)
         return -1;
     pid_t pid = -1;
@@ -338,7 +338,7 @@ static int read_console(int display, struct brl_screen *screen, struct view *vie
             return -1;
     }
     int status = EXIT_FAILURE, master;
-    pid_t child = start_shell(&master, display);
+    pid_t child = start_shell(&master, display, view->columns);
     if (child >= 0) {
         int result = relay(master, display, screen, view);
         int error = errno;
@@ -384,21 +384,22 @@ int main(int argc, char **argv)
         perror(BRL_DEVICE);
         return EXIT_FAILURE;
     }
-    struct brl_size size;
+    size_t width;
     struct brl_raw_mode mode = {0};
     struct brl_screen *screen = NULL;
     int status = EXIT_FAILURE;
-    if (control(display, BRL_GET_SIZE, &size, sizeof size) < 0 ||
+    int profile_status = brl_profile_width(display, &width);
+    if (profile_status)
+        errno = profile_status;
+    if (profile_status ||
         control(display, BRL_SET_RAW, &mode, sizeof mode) < 0 ||
         control(display, BRL_TAKE_FOCUS, NULL, 0) < 0) {
         if (!interrupted)
             perror(BRL_DEVICE);
-    } else if (!size.columns || size.columns > MAX_DISPLAY_COLUMNS || size.rows != 1) {
-        fputs("Unsupported braille display size\n", stderr);
-    } else if (!(screen = brl_screen_create(TERM_ROWS, TERM_COLUMNS))) {
+    } else if (!(screen = brl_screen_create(TERM_ROWS, 2 * width))) {
         perror("Create console screen");
     } else {
-        struct view view = {.width = size.columns, .follows_cursor = true};
+        struct view view = {.width = width, .columns = 2 * width, .follows_cursor = true};
         status = read_console(display, screen, &view);
         if (status < 0) {
             perror("Keyboard setup");
