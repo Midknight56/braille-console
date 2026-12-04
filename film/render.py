@@ -16,12 +16,14 @@ from check import BANNED, CAPTIONS, CLIPS, STILLS, caption_blocks, cast_data, ex
 
 SIZE = (1920, 1080)
 VIEWPORT = (880, 762)
-BACKGROUND = "#0a1115"
-PANEL = "#131719"
-EDGE = "#354649"
-TEXT = "#f5f2e9"
-MINT = "#a6ddbd"
-AMBER = "#ffc36a"
+BACKGROUND = "#000000"
+PANEL = "#111111"
+TERMINAL = "#000000"
+EDGE = "#ffd60a"
+TEXT = "#ffffff"
+MINT = "#ffd60a"
+AMBER = "#ffd60a"
+BLUE = "#4cc9f0"
 FONTS = Path("/usr/share/fonts/truetype/dejavu")
 TITLES = (
     "Read the console",
@@ -45,7 +47,7 @@ def canvas_for(index):
     draw = ImageDraw.Draw(canvas)
     draw.text((50, 40), "BRAILLE CONSOLE", fill=MINT, font=font("Sans-Bold", 22))
     draw.text((48, 73), TITLES[index], fill=TEXT, font=font("Sans-Bold", 48))
-    draw.line((50, 970, 1870, 970), fill=EDGE, width=2)
+    draw.line((50, 970, 1870, 970), fill=BLUE, width=3)
     draw.text((960, 1020), CAPTIONS[index], fill=TEXT, font=font("Sans", 33), anchor="mm")
     return canvas
 
@@ -55,8 +57,8 @@ def terminal_frame(base, stem, lines, cursor, screenshot):
         raise ValueError(f"{stem}: blocked text in terminal frame")
     canvas = base.copy()
     draw = ImageDraw.Draw(canvas)
-    draw.rounded_rectangle((50, 145, 959, 941), radius=14, fill=PANEL, outline=EDGE, width=2)
-    draw.rounded_rectangle((982, 145, 1870, 941), radius=14, fill=PANEL, outline=EDGE, width=2)
+    draw.rounded_rectangle((50, 145, 959, 941), radius=6, fill=TERMINAL, outline=EDGE, width=4)
+    draw.rounded_rectangle((982, 145, 1870, 941), radius=6, fill=BACKGROUND, outline=EDGE, width=4)
     with Image.open(screenshot) as image:
         if image.size != VIEWPORT:
             raise ValueError(f"{stem}: browser frame has the wrong size")
@@ -72,7 +74,7 @@ def terminal_frame(base, stem, lines, cursor, screenshot):
         y = 169 + row * step
         x = 70 + mono.getlength(" " * column)
         draw.rectangle((x, y + 3, x + mono.getlength("M"), y + 21), fill=AMBER)
-        draw.text((x, y), lines[row][column:column + 1], fill=PANEL, font=mono)
+        draw.text((x, y), lines[row][column:column + 1], fill=TERMINAL, font=mono)
     return canvas
 
 

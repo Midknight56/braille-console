@@ -1,4 +1,4 @@
-{"version": 2, "width": 80, "height": 24, "timestamp": 1796288024, "env": {"SHELL": "/bin/sh", "TERM": "xterm"}}
-[0.010707, "o", "Watching the system log.\r\n"]
-[2.548408, "o", "\r\n"]
-[2.757646, "o", "Critical log entry written.\r\n"]
+{"version": 2, "width": 80, "height": 24, "timestamp": 1796392512, "env": {"SHELL": "/bin/sh", "TERM": "xterm"}}
+[0.01074, "o", "Watching the system log.\r\n"]
+[2.60619, "o", "\r\n"]
+[2.803665, "o", "Critical log entry written.\r\n"]

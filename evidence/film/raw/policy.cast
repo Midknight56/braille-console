@@ -1,4 +1,4 @@
-{"version": 2, "width": 80, "height": 24, "timestamp": 1796285835, "env": {"SHELL": "/bin/sh", "TERM": "xterm"}}
-[0.249826, "o", "Display policy loaded.\r\n"]
-[2.268808, "o", "Owner wrote: service ready\r\n"]
-[4.285242, "o", "Other app write: EPERM\r\n"]
+{"version": 2, "width": 80, "height": 24, "timestamp": 1796392380, "env": {"SHELL": "/bin/sh", "TERM": "xterm"}}
+[0.229698, "o", "Display policy loaded.\r\n"]
+[2.24772, "o", "Owner wrote: service ready\r\n"]
+[4.263037, "o", "Other app write: EPERM\r\n"]
